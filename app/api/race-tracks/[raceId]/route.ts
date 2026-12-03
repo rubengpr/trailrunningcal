@@ -1,12 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { parseUuidParam } from '@/app/api/request-validation';
+import { parseFormData, parseUuidParam } from '@/app/api/request-validation';
 import {
   validateAdminRaceTrackRequest,
   validateRaceTrackRequestSize,
 } from '@/app/api/race-tracks/validation';
 import { requireAdmin } from '@/lib/auth';
 import { revalidateEventPages } from '@/lib/cache/revalidation';
-import { ValidationError } from '@/lib/errors';
 import { saveRaceTrack } from '@/lib/services/race-tracks';
 import { handleRouteError } from '@/lib/utils/handle-error';
 
@@ -22,12 +21,7 @@ export async function POST(
 
     const { raceId: rawRaceId } = await params;
     const raceId = parseUuidParam(rawRaceId, 'race id');
-    let formData: FormData;
-    try {
-      formData = await request.formData();
-    } catch {
-      throw new ValidationError('Invalid input', 400);
-    }
+    const formData = await parseFormData(request);
 
     const { file } = validateAdminRaceTrackRequest(formData);
     const data = await saveRaceTrack({

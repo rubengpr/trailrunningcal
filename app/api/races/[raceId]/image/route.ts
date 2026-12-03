@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth } from '@/lib/auth';
 import { getRaceAccessContext } from '@/lib/auth/organizer';
 import { handleRouteError } from '@/lib/utils/handle-error';
-import { parseUuidParam } from '@/app/api/request-validation';
+import { parseFormData, parseUuidParam } from '@/app/api/request-validation';
 import {
   getRaceImage,
   uploadRaceImage,
@@ -64,7 +64,7 @@ export async function POST(
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
-    const formData = await request.formData();
+    const formData = await parseFormData(request);
     const file = formData.get(FORM_FIELD_IMAGE);
     validateImageFile(file);
 

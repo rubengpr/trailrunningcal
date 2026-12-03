@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { NextRequest } from 'next/server';
+import { NextRequest } from 'next/server';
 import { AuthError } from '@/lib/errors';
 
 const mocks = vi.hoisted(() => ({
@@ -136,6 +136,21 @@ describe('race image authorization', () => {
       existingFilename: 'main-123.webp',
       file,
     });
+  });
+
+  it('returns 400 for malformed multipart data without uploading', async () => {
+    const request = new NextRequest('https://example.com/api/image', {
+      method: 'POST',
+      headers: { 'Content-Type': 'multipart/form-data' },
+      body: 'invalid multipart body',
+    });
+
+    const response = await POST(request, context);
+
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toEqual({ error: 'Invalid input' });
+    expect(mocks.validateImageFile).not.toHaveBeenCalled();
+    expect(mocks.uploadRaceImage).not.toHaveBeenCalled();
   });
 
   it('rejects a non-owner before parsing or uploading an image', async () => {

@@ -21,6 +21,14 @@ export async function parseJsonBody(request: Request): Promise<unknown> {
   }
 }
 
+export async function parseFormData(request: Request): Promise<FormData> {
+  try {
+    return await request.formData();
+  } catch {
+    throw new ValidationError('Invalid input', 400);
+  }
+}
+
 export function parseUuidParam(value: string, label: string): string {
   if (!UUID_PATTERN.test(value)) {
     throw new ValidationError(`Invalid ${label}`, 400);

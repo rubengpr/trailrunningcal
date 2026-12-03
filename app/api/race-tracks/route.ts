@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { parseFormData } from '@/app/api/request-validation';
 import {
   validateRaceTrackRequest,
   validateRaceTrackRequestSize,
 } from '@/app/api/race-tracks/validation';
 import { requireImportTrackSecret } from '@/lib/auth/race-track-import';
 import { revalidateEventPages } from '@/lib/cache/revalidation';
-import { ValidationError } from '@/lib/errors';
 import { importRaceTrack } from '@/lib/services/race-tracks';
 import { handleRouteError } from '@/lib/utils/handle-error';
 
@@ -15,12 +15,7 @@ export async function POST(request: NextRequest) {
   try {
     requireImportTrackSecret(request);
     validateRaceTrackRequestSize(request.headers);
-    let formData: FormData;
-    try {
-      formData = await request.formData();
-    } catch {
-      throw new ValidationError('Invalid input', 400);
-    }
+    const formData = await parseFormData(request);
     const input = validateRaceTrackRequest(formData);
     const data = await importRaceTrack({
       eventSlug: input.eventSlug,
