@@ -43,7 +43,7 @@ export function sanitizeEventDescription(description: unknown): {
 
 export async function updateEventDescription(
   eventId: string,
-  description: unknown,
+  description: string | null,
 ) {
   const result = sanitizeEventDescription(description);
   if (result.error) {

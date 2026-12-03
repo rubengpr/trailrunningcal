@@ -3,7 +3,7 @@ import { requireAdmin } from '@/lib/auth';
 import { updateEventDescription } from '@/lib/services/event-description';
 import { handleRouteError } from '@/lib/utils/handle-error';
 import { ValidationError } from '@/lib/errors';
-import { parseUuidParam } from '@/app/api/request-validation';
+import { assertRequestBody, parseJsonBody, parseUuidParam } from '@/app/api/request-validation';
 
 export async function PATCH(
   request: NextRequest,
@@ -14,13 +14,14 @@ export async function PATCH(
 
     const { eventId: rawEventId } = await context.params;
     const eventId = parseUuidParam(rawEventId, 'event id');
-    const body = await request.json().catch(() => null);
-
-    if (typeof body !== 'object' || body === null) {
-      throw new ValidationError('Invalid request body', 400);
+    const body = await parseJsonBody(request);
+    assertRequestBody(body);
+    const { description } = body;
+    if (description !== null && typeof description !== 'string') {
+      throw new ValidationError('Invalid description', 400);
     }
 
-    const data = await updateEventDescription(eventId, body.description);
+    const data = await updateEventDescription(eventId, description);
 
     return NextResponse.json({ success: true, data });
   } catch (error) {
