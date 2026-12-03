@@ -222,12 +222,23 @@ describe('eventImportDraftPublicationWorkflow', () => {
     );
   });
 
-  it('fails without publishing when a translation exhausts its attempts', async () => {
-    mocks.generateTranslation.mockRejectedValueOnce(new Error('Translation has an invalid language'));
+  it('waits for other translations before failing the publication', async () => {
+    const french = Promise.withResolvers<{ description: string; attempts: number }>();
+    mocks.generateTranslation
+      .mockRejectedValueOnce(new Error('Translation has an invalid language'))
+      .mockResolvedValueOnce({ description: 'Translation en', attempts: 1 })
+      .mockReturnValueOnce(french.promise);
 
-    await expect(eventImportDraftPublicationWorkflow({ jobId: 'job-1' })).rejects.toThrow(
-      'Translation has an invalid language',
-    );
+    const publication = eventImportDraftPublicationWorkflow({ jobId: 'job-1' });
+    const failure = expect(publication).rejects.toThrow('Translation has an invalid language');
+
+    await vi.waitFor(() => expect(mocks.failItem).toHaveBeenCalledOnce());
+    expect(mocks.failJob).not.toHaveBeenCalled();
+
+    french.resolve({ description: 'Translation fr', attempts: 1 });
+    await failure;
+
+    expect(mocks.completeItem).toHaveBeenCalledTimes(2);
 
     expect(mocks.failItem).toHaveBeenCalledWith({
       itemId: 'item-ca',
