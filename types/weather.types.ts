@@ -8,6 +8,7 @@ export interface WeatherQuestion {
 export interface WeatherAnswer {
   answer: string;
   usedWeather: boolean;
+  toolCalls: WeatherToolCall[];
 }
 
 export interface CurrentWeather {
@@ -20,4 +21,11 @@ export interface CurrentWeather {
   precipitationMm: number;
   windSpeedKmh: number;
   weatherCode: number;
+}
+
+export interface WeatherToolCall {
+  name: 'get_weather';
+  input: { location: string | null };
+  result: CurrentWeather | { error: 'invalid_location_argument' | 'location_not_found' | 'weather_unavailable' };
+  durationMs: number;
 }

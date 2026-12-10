@@ -3,16 +3,18 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { ArrowUp, LoaderCircle } from 'lucide-react';
+import { ArrowUp, ChevronDown, LoaderCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ErrorMessage } from '@/components/ui/error-message';
 import { askWeather } from '@/lib/api/weather-assistant';
 import { maxQuestionLength } from '@/lib/weather/utils';
 import type { Locale } from '@/i18n';
+import type { WeatherToolCall } from '@/types/weather.types';
 
 type Exchange = {
   question: string;
   answer?: string;
+  toolCalls?: WeatherToolCall[];
   failed?: boolean;
 };
 
@@ -57,8 +59,8 @@ export default function WeatherForm({ userId }: { userId: string }) {
     setExchanges([...exchanges, { question: message }]);
     let exchange: Exchange;
     try {
-      const { answer } = await askWeather({ question: message, locale });
-      exchange = { question: message, answer };
+      const { answer, toolCalls } = await askWeather({ question: message, locale });
+      exchange = { question: message, answer, toolCalls };
     } catch {
       exchange = { question: message, failed: true };
     }
@@ -80,9 +82,32 @@ export default function WeatherForm({ userId }: { userId: string }) {
         <ol role="log" aria-live="polite" className="space-y-5">
           {exchanges.map((exchange, index) => (
             <li key={index} className="flex flex-col gap-3">
-              <p className="max-w-[85%] self-end whitespace-pre-wrap wrap-break-word rounded-2xl rounded-br-sm bg-sky-700 px-4 py-2 text-white">
+              <p className="max-w-[85%] self-end whitespace-pre-wrap wrap-break-word rounded-2xl rounded-br-sm bg-gray-100 px-4 py-2 text-gray-900">
                 {exchange.question}
               </p>
+              {exchange.toolCalls?.map(({ name, input, result, durationMs }, toolIndex) => (
+                <details key={toolIndex} className="group min-w-0 rounded-xl border border-gray-200 text-sm text-gray-700">
+                  <summary className="flex cursor-pointer list-none items-center gap-2 rounded-xl px-3 py-2 hover:bg-gray-50 [&::-webkit-details-marker]:hidden">
+                    <ChevronDown aria-hidden="true" className="size-4 shrink-0 -rotate-90 group-open:rotate-0" />
+                    <code>{name}</code>
+                    <span className="ml-auto text-right text-xs text-gray-500">
+                      {t('tool.summary', { duration: durationMs, status: t('error' in result ? 'tool.failed' : 'tool.succeeded') })}
+                    </span>
+                  </summary>
+                  <dl className="grid gap-2 border-t border-gray-200 p-3">
+                    <dt className="font-medium">{t('tool.input')}</dt>
+                    <dd><pre className="whitespace-pre-wrap wrap-break-word rounded-lg bg-gray-50 p-2 text-xs">{JSON.stringify(input, null, 2)}</pre></dd>
+                    <dt className="font-medium">{t('tool.result')}</dt>
+                    <dd>
+                      {'error' in result ? (
+                        <p>{t(`tool.errors.${result.error}`)}</p>
+                      ) : (
+                        <pre className="whitespace-pre-wrap wrap-break-word rounded-lg bg-gray-50 p-2 text-xs">{JSON.stringify(result, null, 2)}</pre>
+                      )}
+                    </dd>
+                  </dl>
+                </details>
+              ))}
               {exchange.answer ? (
                 <p className="whitespace-pre-wrap wrap-break-word leading-7 text-gray-800">{exchange.answer}</p>
               ) : null}

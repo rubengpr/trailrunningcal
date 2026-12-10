@@ -1342,6 +1342,18 @@
   },
   "admin": {
     "weather": {
+      "tool": {
+        "summary": "{status} · {duration, number} ms",
+        "succeeded": "Completada",
+        "failed": "Error",
+        "input": "Entrada",
+        "result": "Resultado",
+        "errors": {
+          "invalid_location_argument": "La ubicación no es válida.",
+          "location_not_found": "No se encontró la ubicación.",
+          "weather_unavailable": "No se pudo consultar el tiempo."
+        }
+      },
       "title": "Consulta del tiempo",
       "question": "Tu pregunta",
       "placeholder": "Pregunta por el tiempo…",

@@ -1117,6 +1117,18 @@
   },
   "admin": {
     "weather": {
+      "tool": {
+        "summary": "{status} · {duration, number} ms",
+        "succeeded": "Succeeded",
+        "failed": "Failed",
+        "input": "Input",
+        "result": "Result",
+        "errors": {
+          "invalid_location_argument": "The location is invalid.",
+          "location_not_found": "The location was not found.",
+          "weather_unavailable": "The weather could not be retrieved."
+        }
+      },
       "title": "Weather query",
       "question": "Your question",
       "placeholder": "Ask about the weather…",

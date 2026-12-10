@@ -1117,6 +1117,18 @@
   },
   "admin": {
     "weather": {
+      "tool": {
+        "summary": "{status} · {duration, number} ms",
+        "succeeded": "Terminée",
+        "failed": "Échec",
+        "input": "Entrée",
+        "result": "Résultat",
+        "errors": {
+          "invalid_location_argument": "Le lieu est invalide.",
+          "location_not_found": "Le lieu est introuvable.",
+          "weather_unavailable": "La météo n’a pas pu être consultée."
+        }
+      },
       "title": "Consulter la météo",
       "question": "Votre question",
       "placeholder": "Posez une question météo…",
