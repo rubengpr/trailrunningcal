@@ -10,8 +10,7 @@ export default async function WeatherPage({ params }: {
   const { locale } = await params;
   const supabase = await createClient();
   const { data: { user }, error } = await supabase.auth.getUser();
-  if (error || !user) redirect(`/${locale}/login`);
-  if (!isAdminEmail(user.email)) redirect(`/${locale}/admin/login`);
+  if (error || !user || !isAdminEmail(user.email)) redirect(`/${locale}/admin/login`);
   return (
     <AdminLayout>
       <div className="mx-auto w-full max-w-2xl"><WeatherForm /></div>
