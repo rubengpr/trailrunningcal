@@ -54,6 +54,7 @@ export default function WeatherForm() {
           <div className="flex justify-end px-2.5 pb-2.5">
             <Button
               type="submit"
+              shape="pill"
               isLoading={pending}
               aria-label={t(pending ? 'sending' : 'submit')}
               className="size-11 p-0 focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2"
