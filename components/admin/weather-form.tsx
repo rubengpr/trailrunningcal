@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
+import { ArrowUp, LoaderCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ErrorMessage } from '@/components/ui/error-message';
 import { askWeather } from '@/lib/api/weather-assistant';
@@ -39,25 +40,27 @@ export default function WeatherForm() {
       <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
       <form onSubmit={submit} noValidate className="space-y-4">
         <label htmlFor="weather-question" className="block text-sm font-medium">{t('question')}</label>
-        <div className="rounded-xl border border-gray-300 bg-white focus-within:ring-2 focus-within:ring-black">
+        <div className="rounded-2xl border border-gray-300 bg-gray-50 focus-within:ring-2 focus-within:ring-gray-700">
           <textarea
             id="weather-question"
             value={question}
             maxLength={maxQuestionLength}
-            rows={4}
+            rows={3}
             disabled={pending}
             placeholder={t('placeholder')}
             onChange={event => { setQuestion(event.target.value); setError(null); }}
-            className="block w-full resize-y rounded-t-xl bg-transparent px-3 py-3 text-base outline-none pointer-fine:text-sm disabled:opacity-50"
+            className="block max-h-48 min-h-20 w-full resize-none overflow-y-auto rounded-t-2xl bg-transparent px-4 pt-3 pb-2 text-base outline-none field-sizing-content disabled:opacity-50"
           />
-          <div className="flex justify-end px-3 pt-1 pb-3">
+          <div className="flex justify-end px-2.5 pb-2.5">
             <Button
               type="submit"
               isLoading={pending}
-              loadingText={t('sending')}
-              className="min-h-11 focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2"
+              aria-label={t(pending ? 'sending' : 'submit')}
+              className="size-11 p-0 focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2"
             >
-              {t('submit')}
+              {pending
+                ? <LoaderCircle aria-hidden="true" className="size-5 motion-safe:animate-spin" />
+                : <ArrowUp aria-hidden="true" className="size-5" />}
             </Button>
           </div>
         </div>
