@@ -40,9 +40,7 @@ failures are returned to the model as structured tool results. Unknown tools,
 incomplete responses and upstream model errors fail safely.
 
 The geocoder uses its highest-ranked match, which is included in the answer.
-Add a country or region to distinguish towns with the same name. Only current
-conditions are supported, not future or historical weather. The UI links to
-Open-Meteo whenever weather data were used, as required for attribution.
+Add a country or region to distinguish towns with the same name. The assistant provides current conditions using data from [Open-Meteo](https://open-meteo.com).
 
 OpenAI responses use `store: true` for the response chain; no IDs or weather
 results are persisted in the Trailrunningcal database.
