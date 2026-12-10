@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { ArrowUp, LoaderCircle } from 'lucide-react';
@@ -9,42 +9,92 @@ import { ErrorMessage } from '@/components/ui/error-message';
 import { askWeather } from '@/lib/api/weather-assistant';
 import { maxQuestionLength } from '@/lib/weather/utils';
 import type { Locale } from '@/i18n';
-import type { WeatherAnswer } from '@/types/weather.types';
 
-export default function WeatherForm() {
+type Exchange = {
+  question: string;
+  answer?: string;
+  failed?: boolean;
+};
+
+export default function WeatherForm({ userId }: { userId: string }) {
   const t = useTranslations('admin.weather');
   const locale = useLocale() as Locale;
   const [question, setQuestion] = useState('');
-  const [result, setResult] = useState<WeatherAnswer | null>(null);
+  const [exchanges, setExchanges] = useState<Exchange[]>([]);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<'required' | 'requestFailed' | null>(null);
+  const [required, setRequired] = useState(false);
+  const composer = useRef<HTMLFormElement>(null);
+  const storageKey = `weather-chat:${userId}`;
+
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      try {
+        const saved = sessionStorage.getItem(storageKey);
+        if (saved) setExchanges(JSON.parse(saved) as Exchange[]);
+      } catch {
+        // The conversation can still run when browser storage is unavailable.
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [storageKey]);
+
+  useEffect(() => {
+    if (exchanges.length) composer.current?.scrollIntoView({ block: 'end' });
+  }, [exchanges]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
-    setResult(null);
-    if (!question.trim()) { setError('required'); return; }
-    setError(null);
+    const message = question.trim();
+    if (!message) {
+      setRequired(true);
+      return;
+    }
+
+    setRequired(false);
+    setQuestion('');
     setPending(true);
+    setExchanges([...exchanges, { question: message }]);
+    let exchange: Exchange;
     try {
-      setResult(await askWeather({ question: question.trim(), locale }));
+      const { answer } = await askWeather({ question: message, locale });
+      exchange = { question: message, answer };
     } catch {
-      setError('requestFailed');
-    } finally {
-      setPending(false);
+      exchange = { question: message, failed: true };
+    }
+
+    const updated = [...exchanges, exchange];
+    setExchanges(updated);
+    setPending(false);
+    try {
+      sessionStorage.setItem(storageKey, JSON.stringify(updated));
+    } catch {
+      // Keep the conversation in memory if storage is blocked or full.
     }
   }
 
   return (
     <div className="flex flex-1 flex-col gap-6">
       <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
-      <div className="flex-1 space-y-3">
-        <div aria-live="polite">
-          {result ? <p className="whitespace-pre-wrap break-words leading-7 text-gray-800">{result.answer}</p> : null}
-        </div>
-        {error ? <ErrorMessage message={t(error)} showRetry={false} variant="compact" /> : null}
+      <div className="flex flex-1 flex-col justify-end">
+        <ol role="log" aria-live="polite" className="space-y-5">
+          {exchanges.map((exchange, index) => (
+            <li key={index} className="flex flex-col gap-3">
+              <p className="max-w-[85%] self-end whitespace-pre-wrap wrap-break-word rounded-2xl rounded-br-sm bg-sky-700 px-4 py-2 text-white">
+                {exchange.question}
+              </p>
+              {exchange.answer ? (
+                <p className="whitespace-pre-wrap wrap-break-word leading-7 text-gray-800">{exchange.answer}</p>
+              ) : null}
+              {exchange.failed ? (
+                <ErrorMessage message={t('requestFailed')} showRetry={false} variant="compact" />
+              ) : null}
+            </li>
+          ))}
+        </ol>
       </div>
-      <form onSubmit={submit} noValidate className="sticky bottom-0 bg-white pb-[env(safe-area-inset-bottom)]">
+      <form ref={composer} onSubmit={submit} noValidate className="sticky bottom-0 bg-white pb-[env(safe-area-inset-bottom)]">
+        {required ? <ErrorMessage message={t('required')} showRetry={false} variant="compact" /> : null}
         <label htmlFor="weather-question" className="sr-only">{t('question')}</label>
         <div className="flex items-end gap-1 rounded-3xl border border-gray-300 bg-gray-50 p-1 focus-within:ring-2 focus-within:ring-gray-700">
           <div className="relative min-w-0 flex-1 text-base leading-6">
@@ -57,10 +107,9 @@ export default function WeatherForm() {
               value={question}
               maxLength={maxQuestionLength}
               rows={1}
-              disabled={pending}
               placeholder={t('placeholder')}
-              onChange={event => { setQuestion(event.target.value); setError(null); }}
-              className="absolute inset-0 block h-full w-full resize-none overflow-y-auto wrap-break-word rounded-3xl bg-transparent px-3 py-2 text-base leading-6 outline-none placeholder:text-gray-500 disabled:opacity-50"
+              onChange={event => { setQuestion(event.target.value); setRequired(false); }}
+              className="absolute inset-0 block h-full w-full resize-none overflow-y-auto wrap-break-word rounded-3xl bg-transparent px-3 py-2 text-base leading-6 outline-none placeholder:text-gray-500"
             />
           </div>
           <Button
