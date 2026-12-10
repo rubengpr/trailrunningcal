@@ -49,8 +49,6 @@ export default function WeatherForm() {
       <section aria-live="polite" aria-busy={pending} className="min-h-32 rounded-xl border border-gray-200 bg-white p-4">
         <h2 className="mb-2 text-sm font-medium">{t('answer')}</h2>
         <p className="whitespace-pre-wrap text-sm leading-6 text-gray-700">{result?.answer ?? (pending ? t('sending') : t('empty'))}</p>
-        {result?.usedWeather ? <a href="https://open-meteo.com" target="_blank" rel="noreferrer"
-          className="mt-3 inline-block cursor-pointer text-xs text-gray-500 underline underline-offset-4">{t('source')}</a> : null}
       </section>
     </div>
   );
