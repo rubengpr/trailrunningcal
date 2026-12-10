@@ -57,7 +57,7 @@ export default function WeatherForm() {
               shape="pill"
               isLoading={pending}
               aria-label={t(pending ? 'sending' : 'submit')}
-              className="size-11 p-0 focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2"
+              className="size-11 p-0! focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2"
             >
               {pending
                 ? <LoaderCircle aria-hidden="true" className="size-5 motion-safe:animate-spin" />
