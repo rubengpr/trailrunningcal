@@ -42,7 +42,7 @@ export default function WeatherForm() {
         <textarea id="weather-question" value={question} maxLength={maxQuestionLength} rows={4}
           disabled={pending} placeholder={t('placeholder')}
           onChange={event => { setQuestion(event.target.value); setError(null); }}
-          className="block w-full resize-y rounded-xl border border-gray-300 bg-white px-3 py-3 text-sm focus:outline-2 focus:outline-offset-2 focus:outline-black disabled:opacity-50" />
+          className="block w-full resize-y rounded-xl border border-gray-300 bg-white px-3 py-3 text-base pointer-fine:text-sm focus:outline-2 focus:outline-offset-2 focus:outline-black disabled:opacity-50" />
         <Button type="submit" isLoading={pending} loadingText={t('sending')}>{t('submit')}</Button>
       </form>
       {error ? <ErrorMessage message={t(error)} showRetry={false} variant="compact" /> : null}
