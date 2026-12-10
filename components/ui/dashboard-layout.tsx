@@ -5,13 +5,14 @@ import type { NavItem } from '@/components/ui/sidebar';
 interface DashboardLayoutProps {
   navItems: NavItem[];
   children: ReactNode;
+  fullHeight?: boolean;
 }
 
-export function DashboardLayout({ navItems, children }: DashboardLayoutProps) {
+export function DashboardLayout({ navItems, children, fullHeight = false }: DashboardLayoutProps) {
   return (
-    <div className="flex flex-col md:flex-row">
+    <div className={`flex flex-col md:flex-row${fullHeight ? ' min-h-dvh' : ''}`}>
       <Sidebar navItems={navItems} />
-      <div className="flex flex-col w-full p-6">
+      <div className={`flex w-full flex-col p-6${fullHeight ? ' min-w-0 flex-1' : ''}`}>
         {children}
       </div>
     </div>

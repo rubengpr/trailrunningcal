@@ -36,14 +36,20 @@ export default function WeatherForm() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-1 flex-col gap-6">
       <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
-      <form onSubmit={submit} noValidate className="space-y-4">
-        <label htmlFor="weather-question" className="block text-sm font-medium">{t('question')}</label>
-        <div className="flex items-end gap-1 rounded-[1.75rem] border border-gray-300 bg-gray-50 p-1.5 focus-within:ring-2 focus-within:ring-gray-700">
+      <div className="flex-1 space-y-3">
+        <div aria-live="polite">
+          {result ? <p className="whitespace-pre-wrap break-words leading-7 text-gray-800">{result.answer}</p> : null}
+        </div>
+        {error ? <ErrorMessage message={t(error)} showRetry={false} variant="compact" /> : null}
+      </div>
+      <form onSubmit={submit} noValidate className="sticky bottom-0 bg-white pb-[env(safe-area-inset-bottom)]">
+        <label htmlFor="weather-question" className="sr-only">{t('question')}</label>
+        <div className="flex items-end gap-1 rounded-3xl border border-gray-300 bg-gray-50 p-1 focus-within:ring-2 focus-within:ring-gray-700">
           <div className="relative min-w-0 flex-1 text-base leading-6">
             {/* Mirror the wrapping, including a final empty line, to size the textarea. */}
-            <div aria-hidden="true" className="invisible max-h-48 min-h-11 overflow-hidden whitespace-pre-wrap wrap-break-word px-3 py-2.5">
+            <div aria-hidden="true" className="invisible max-h-48 min-h-10 overflow-hidden whitespace-pre-wrap wrap-break-word px-3 py-2">
               {question}{' '}
             </div>
             <textarea
@@ -54,7 +60,7 @@ export default function WeatherForm() {
               disabled={pending}
               placeholder={t('placeholder')}
               onChange={event => { setQuestion(event.target.value); setError(null); }}
-              className="absolute inset-0 block h-full w-full resize-none overflow-y-auto wrap-break-word rounded-3xl bg-transparent px-3 py-2.5 text-base leading-6 outline-none disabled:opacity-50"
+              className="absolute inset-0 block h-full w-full resize-none overflow-y-auto wrap-break-word rounded-3xl bg-transparent px-3 py-2 text-base leading-6 outline-none placeholder:text-gray-500 disabled:opacity-50"
             />
           </div>
           <Button
@@ -62,7 +68,7 @@ export default function WeatherForm() {
             shape="pill"
             isLoading={pending}
             aria-label={t(pending ? 'sending' : 'submit')}
-            className="size-11 shrink-0 p-0! focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2"
+            className="size-10 shrink-0 p-0! focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2"
           >
             {pending
               ? <LoaderCircle aria-hidden="true" className="size-5 motion-safe:animate-spin" />
@@ -70,11 +76,6 @@ export default function WeatherForm() {
           </Button>
         </div>
       </form>
-      {error ? <ErrorMessage message={t(error)} showRetry={false} variant="compact" /> : null}
-      <section aria-live="polite" aria-busy={pending} className="min-h-32 rounded-xl border border-gray-200 bg-white p-4">
-        <h2 className="mb-2 text-sm font-medium">{t('answer')}</h2>
-        <p className="whitespace-pre-wrap text-sm leading-6 text-gray-700">{result?.answer ?? (pending ? t('sending') : t('empty'))}</p>
-      </section>
     </div>
   );
 }

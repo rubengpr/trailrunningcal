@@ -1344,7 +1344,7 @@
     "weather": {
       "title": "Consulta del tiempo",
       "question": "Tu pregunta",
-      "placeholder": "¿Qué tiempo hace ahora en Berga?",
+      "placeholder": "Pregunta por el tiempo…",
       "submit": "Enviar",
       "sending": "Consultando…",
       "answer": "Respuesta",

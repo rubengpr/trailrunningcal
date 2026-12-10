@@ -8,9 +8,10 @@ import type { NavItem } from '@/components/ui/sidebar';
 
 interface AdminLayoutProps {
   children: ReactNode;
+  fullHeight?: boolean;
 }
 
-export function AdminLayout({ children }: AdminLayoutProps) {
+export function AdminLayout({ children, fullHeight }: AdminLayoutProps) {
   const locale = useLocale();
   const t = useTranslations('sidebar');
 
@@ -35,5 +36,5 @@ export function AdminLayout({ children }: AdminLayoutProps) {
     },
   ];
 
-  return <DashboardLayout navItems={navItems}>{children}</DashboardLayout>;
+  return <DashboardLayout navItems={navItems} fullHeight={fullHeight}>{children}</DashboardLayout>;
 }

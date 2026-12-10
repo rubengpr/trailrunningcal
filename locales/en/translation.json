@@ -1119,7 +1119,7 @@
     "weather": {
       "title": "Weather query",
       "question": "Your question",
-      "placeholder": "What is the weather like in Berga right now?",
+      "placeholder": "Ask about the weather…",
       "submit": "Send",
       "sending": "Checking…",
       "answer": "Answer",

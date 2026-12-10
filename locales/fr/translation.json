@@ -1119,7 +1119,7 @@
     "weather": {
       "title": "Consulter la météo",
       "question": "Votre question",
-      "placeholder": "Quel temps fait-il à Berga en ce moment ?",
+      "placeholder": "Posez une question météo…",
       "submit": "Envoyer",
       "sending": "Consultation…",
       "answer": "Réponse",

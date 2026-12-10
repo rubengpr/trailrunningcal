@@ -1312,7 +1312,7 @@
     "weather": {
       "title": "Consulta del temps",
       "question": "La teva pregunta",
-      "placeholder": "Quin temps fa ara a Berga?",
+      "placeholder": "Pregunta pel temps…",
       "submit": "Envia",
       "sending": "Consultant…",
       "answer": "Resposta",
