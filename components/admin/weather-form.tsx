@@ -161,6 +161,11 @@ export default function WeatherForm({ userId }: { userId: string }) {
               rows={1}
               placeholder={t('placeholder')}
               onChange={event => { setQuestion(event.target.value); setRequired(false); }}
+              onKeyDown={event => {
+                if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
+                event.preventDefault();
+                if (!event.repeat) event.currentTarget.form?.requestSubmit();
+              }}
               className="absolute inset-0 block h-full w-full resize-none overflow-y-auto wrap-break-word rounded-3xl bg-transparent px-3 py-1.5 text-base leading-6 outline-none placeholder:text-gray-500 md:py-1"
             />
           </div>
