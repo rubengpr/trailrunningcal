@@ -93,7 +93,7 @@ export default function WeatherForm({ userId }: { userId: string }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-6">
       <h1 className="shrink-0 text-2xl font-semibold tracking-tight">{t('title')}</h1>
-      <div ref={transcript} className="flex min-h-0 flex-1 flex-col md:overflow-y-auto">
+      <div ref={transcript} className="flex min-h-0 flex-1 flex-col md:-me-4 md:overflow-y-auto md:pe-4 md:[scrollbar-width:thin]">
         <ol role="log" aria-live="polite" className="mt-auto space-y-5">
           {exchanges.map((exchange, index) => (
             <li key={index} className="flex flex-col gap-3">
