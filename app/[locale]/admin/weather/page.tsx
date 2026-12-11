@@ -13,7 +13,7 @@ export default async function WeatherPage({ params }: {
   if (error || !user || !isAdminEmail(user.email)) redirect(`/${locale}/admin/login`);
   return (
     <AdminLayout fullHeight>
-      <div className="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col"><WeatherForm key={user.id} userId={user.id} /></div>
+      <div className="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col md:max-w-3xl"><WeatherForm key={user.id} userId={user.id} /></div>
     </AdminLayout>
   );
 }

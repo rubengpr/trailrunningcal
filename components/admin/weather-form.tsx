@@ -136,10 +136,10 @@ export default function WeatherForm({ userId }: { userId: string }) {
       <form ref={composer} onSubmit={submit} noValidate className="sticky bottom-0 shrink-0 bg-white pb-[env(safe-area-inset-bottom)] md:static">
         {required ? <ErrorMessage message={t('required')} showRetry={false} variant="compact" /> : null}
         <label htmlFor="weather-question" className="sr-only">{t('question')}</label>
-        <div className="flex items-end gap-1 rounded-3xl border border-gray-300 bg-gray-50 p-1 focus-within:ring-2 focus-within:ring-gray-700">
+        <div className="flex items-end gap-1 rounded-3xl border border-gray-300 bg-gray-50 p-1">
           <div className="relative min-w-0 flex-1 text-base leading-6">
             {/* Mirror the wrapping, including a final empty line, to size the textarea. */}
-            <div aria-hidden="true" className="invisible max-h-48 min-h-10 overflow-hidden whitespace-pre-wrap wrap-break-word px-3 py-2">
+            <div aria-hidden="true" className="invisible max-h-48 min-h-9 overflow-hidden whitespace-pre-wrap wrap-break-word px-3 py-1.5 md:min-h-8 md:py-1">
               {question}{' '}
             </div>
             <textarea
@@ -149,7 +149,7 @@ export default function WeatherForm({ userId }: { userId: string }) {
               rows={1}
               placeholder={t('placeholder')}
               onChange={event => { setQuestion(event.target.value); setRequired(false); }}
-              className="absolute inset-0 block h-full w-full resize-none overflow-y-auto wrap-break-word rounded-3xl bg-transparent px-3 py-2 text-base leading-6 outline-none placeholder:text-gray-500"
+              className="absolute inset-0 block h-full w-full resize-none overflow-y-auto wrap-break-word rounded-3xl bg-transparent px-3 py-1.5 text-base leading-6 outline-none placeholder:text-gray-500 md:py-1"
             />
           </div>
           <Button
@@ -157,7 +157,7 @@ export default function WeatherForm({ userId }: { userId: string }) {
             shape="pill"
             isLoading={pending}
             aria-label={t(pending ? 'sending' : 'submit')}
-            className="size-10 shrink-0 p-0! focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2"
+            className="mr-1 size-9 shrink-0 p-0! focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2 md:size-8"
           >
             {pending
               ? <LoaderCircle aria-hidden="true" className="size-5 motion-safe:animate-spin" />
