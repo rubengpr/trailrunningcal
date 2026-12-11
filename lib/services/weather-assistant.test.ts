@@ -53,9 +53,9 @@ describe('weather assistant loop', () => {
 
   it('executes the forecast tool for tomorrow and returns its dated data to the model', async () => {
     const forecast = { location: 'Madrid, España', timezone: 'Europe/Madrid', days: [{ date: '2026-12-12', maxTemperatureC: 12 }] };
-    mocks.create.mockResolvedValueOnce(call('{"location":"Madrid"}', 'get_forecast'))
+    mocks.create.mockResolvedValueOnce(call('{"location":"Madrid","dates":["tomorrow"]}', 'get_forecast'))
       .mockResolvedValueOnce({ ...final, output_text: 'Mañana en Madrid se esperan 12 °C de máxima.' });
-    mocks.forecast.mockResolvedValue(forecast);
+    mocks.forecast.mockResolvedValue({ ...forecast, days: [{ date: '2026-12-11', maxTemperatureC: 9 }, ...forecast.days] });
 
     const result = await askWeather({ question: '¿Qué tiempo hará mañana en Madrid?', locale: 'es' });
 
@@ -87,8 +87,9 @@ describe('weather assistant loop', () => {
     },
   ])('$name', async ({ history, question, location }) => {
     const forecast = { location, timezone: 'Europe/Madrid', days: [{ date: '2026-12-12', precipitationMm: 0 }] };
-    mocks.forecast.mockResolvedValue(forecast);
-    mocks.create.mockResolvedValueOnce(call(JSON.stringify({ location }), 'get_forecast'))
+    const dates = ['tomorrow'];
+    mocks.forecast.mockResolvedValue({ ...forecast, days: [{ date: '2026-12-11', precipitationMm: 10 }, ...forecast.days] });
+    mocks.create.mockResolvedValueOnce(call(JSON.stringify({ location, dates }), 'get_forecast'))
       .mockResolvedValueOnce({ ...final, output_text: `Mañana en ${location} no se espera lluvia.` });
 
     const result = await askWeather({ question, locale: 'es', history });
@@ -98,10 +99,54 @@ describe('weather assistant loop', () => {
     expect(first.previous_response_id).toBeUndefined();
     expect(mocks.forecast).toHaveBeenCalledWith(location, expect.any(AbortSignal));
     expect(mocks.weather).not.toHaveBeenCalled();
-    expect(result.toolCalls).toMatchObject([{ name: 'get_forecast', input: { location }, result: forecast }]);
+    expect(result.toolCalls).toMatchObject([{ name: 'get_forecast', input: { location, dates }, result: forecast }]);
     expect(mocks.create.mock.calls[1][0].input).toEqual([{
       type: 'function_call_output', call_id: 'call-1', output: JSON.stringify(forecast),
     }]);
+  });
+
+  it('returns only the requested calendar dates, even when they are nonconsecutive', async () => {
+    const days = ['2026-12-11', '2026-12-12', '2026-12-13'].map(date => ({ date }));
+    const forecast = { location: 'Madrid', timezone: 'Europe/Madrid', days };
+    mocks.forecast.mockResolvedValue(forecast);
+    mocks.create.mockResolvedValueOnce(call('{"location":"Madrid","dates":["2026-12-13","today"]}', 'get_forecast'))
+      .mockResolvedValueOnce(final);
+
+    const result = await askWeather({ question: 'El tiempo de Madrid hoy y el domingo', locale: 'es' });
+
+    expect(result.toolCalls[0].result).toEqual({ ...forecast, days: [days[0], days[2]] });
+  });
+
+  it('retains the available week for an open-ended forecast', async () => {
+    const forecast = { location: 'Madrid', timezone: 'Europe/Madrid', days: [{ date: '2026-12-11' }, { date: '2026-12-12' }] };
+    mocks.forecast.mockResolvedValue(forecast);
+    mocks.create.mockResolvedValueOnce(call('{"location":"Madrid","dates":null}', 'get_forecast'))
+      .mockResolvedValueOnce(final);
+
+    const result = await askWeather({ question: 'El pronóstico semanal de Madrid', locale: 'es' });
+
+    expect(result.toolCalls[0].result).toEqual(forecast);
+  });
+
+  it.each([[[]], [['2026-02-30']], [[123]], [Array(8).fill('tomorrow')]])('rejects invalid forecast dates: %j', async dates => {
+    mocks.create.mockResolvedValueOnce(call(JSON.stringify({ location: 'Madrid', dates }), 'get_forecast'))
+      .mockResolvedValueOnce(final);
+
+    const result = await askWeather({ question: 'El pronóstico de Madrid', locale: 'es' });
+
+    expect(result.toolCalls[0].result).toEqual({ error: 'invalid_forecast_dates' });
+    expect(mocks.forecast).not.toHaveBeenCalled();
+  });
+
+  it('returns an error when the requested dates fall outside the forecast window', async () => {
+    mocks.forecast.mockResolvedValue({ location: 'Madrid', timezone: 'Europe/Madrid', days: [{ date: '2026-12-11' }] });
+    mocks.create.mockResolvedValueOnce(call('{"location":"Madrid","dates":["2026-12-30"]}', 'get_forecast'))
+      .mockResolvedValueOnce(final);
+
+    const result = await askWeather({ question: 'El 30 de diciembre en Madrid', locale: 'es' });
+
+    expect(result.usedWeather).toBe(false);
+    expect(result.toolCalls[0].result).toEqual({ error: 'forecast_dates_unavailable' });
   });
 
   it('returns a clarification without executing weather when the model requests a location', async () => {

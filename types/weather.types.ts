@@ -42,7 +42,7 @@ export interface WeatherForecast {
 
 export interface WeatherToolCall {
   name: 'get_weather' | 'get_forecast';
-  input: { location: string | null };
-  result: CurrentWeather | WeatherForecast | { error: 'invalid_location_argument' | 'location_not_found' | 'weather_unavailable' };
+  input: { location: string | null; dates?: string[] | null };
+  result: CurrentWeather | WeatherForecast | { error: 'invalid_location_argument' | 'invalid_forecast_dates' | 'forecast_dates_unavailable' | 'location_not_found' | 'weather_unavailable' };
   durationMs: number;
 }

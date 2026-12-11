@@ -1351,6 +1351,8 @@
         "errors": {
           "invalid_location_argument": "La ubicación no es válida.",
           "location_not_found": "No se encontró la ubicación.",
+          "invalid_forecast_dates": "Las fechas del pronóstico no son válidas.",
+          "forecast_dates_unavailable": "Las fechas solicitadas quedan fuera del pronóstico de siete días.",
           "weather_unavailable": "No se pudo consultar el tiempo."
         }
       },

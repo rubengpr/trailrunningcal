@@ -1126,6 +1126,8 @@
         "errors": {
           "invalid_location_argument": "Le lieu est invalide.",
           "location_not_found": "Le lieu est introuvable.",
+          "invalid_forecast_dates": "Les dates de prévision ne sont pas valides.",
+          "forecast_dates_unavailable": "Les dates demandées sont hors de la période de prévision de sept jours.",
           "weather_unavailable": "La météo n’a pas pu être consultée."
         }
       },

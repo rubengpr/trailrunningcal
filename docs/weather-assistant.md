@@ -27,7 +27,8 @@ which weather tools ran for that turn.
    the previous questions in chronological order, the current question and two
    function tools, `get_weather` and `get_forecast`. Each turn gets fresh weather data.
 4. Both tools geocode a location name. `get_weather` fetches current conditions.
-   `get_forecast` fetches seven daily forecasts starting on the current local date.
+   `get_forecast` selects the requested dates from seven daily forecasts starting
+   on the current local date. Relative days use the forecast location’s timezone.
 5. The service sends `function_call_output` with the original `call_id` and
    uses `previous_response_id` to continue the same chain. Instructions and
    tools are supplied on every model request.

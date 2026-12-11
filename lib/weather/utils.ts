@@ -1,3 +1,5 @@
+import type { WeatherForecast } from '@/types/weather.types';
+
 export const maxQuestionLength = 2000;
 export const maxQuestionHistory = 4;
 
@@ -7,7 +9,7 @@ export function isWeatherQuestion(value: unknown): value is string {
   return length > 0 && length <= maxQuestionLength;
 }
 
-export function parseLocation(argumentsText: string): string | null {
+export function parseToolArguments(argumentsText: string): Record<string, unknown> | null {
   let value: unknown;
   try {
     value = JSON.parse(argumentsText);
@@ -15,8 +17,39 @@ export function parseLocation(argumentsText: string): string | null {
     return null;
   }
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
-  const location = 'location' in value ? value.location : undefined;
-  if (typeof location !== 'string') return null;
-  const trimmed = location.trim();
+  return value as Record<string, unknown>;
+}
+
+export function parseLocation(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
   return trimmed.length >= 2 && trimmed.length <= 200 ? trimmed : null;
+}
+
+const relativeDays = new Map([['today', 0], ['tomorrow', 1], ['day_after_tomorrow', 2]]);
+
+function isForecastDate(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  if (relativeDays.has(value)) return true;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+export function parseForecastDates(value: unknown): string[] | null | undefined {
+  if (value === null) return null;
+  if (Array.isArray(value) && value.length >= 1 && value.length <= 7 && value.every(isForecastDate)) {
+    return value;
+  }
+  return undefined;
+}
+
+export function selectForecastDates(forecast: WeatherForecast, dates: string[]): WeatherForecast | null {
+  const availableDates = forecast.days.map(day => day.date);
+  const requestedDates = dates.map(date => {
+    const offset = relativeDays.get(date);
+    return offset === undefined ? date : availableDates[offset];
+  });
+  if (!requestedDates.every(date => availableDates.includes(date))) return null;
+  return { ...forecast, days: forecast.days.filter(day => requestedDates.includes(day.date)) };
 }
