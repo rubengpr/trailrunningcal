@@ -5,10 +5,10 @@ Open `/es/admin/weather` from the admin sidebar. Access to both the page and
 The current local configuration has one administrator. No anonymous access or
 agent bearer-token access is accepted.
 
-The page contains a question textarea, a submit button and the answer. Each
-submission is independent; if asked for a location, submit a new complete
-question such as “¿Qué tiempo hace ahora en Berga, España?”. There is no saved
-chat history in the application and no tool inspector in the UI.
+The chat keeps its transcript in session storage. Follow-up questions can use
+up to four previous user questions. For example, “¿Y mañana?” can reuse the
+town from the preceding question. The tool inspector below each answer shows
+which weather tools ran for that turn.
 
 ## Configuration
 
@@ -20,11 +20,12 @@ chat history in the application and no tool inspector in the UI.
 
 ## Request flow
 
-1. `components/admin/weather-form.tsx` sends `{ question, locale }` through
+1. `components/admin/weather-form.tsx` sends `{ question, locale, history }` through
    `lib/api/weather-assistant.ts`.
-2. The route authenticates the admin and validates the input.
-3. `lib/services/weather-assistant.ts` calls Responses API with instructions
-   and two function tools, `get_weather` and `get_forecast`.
+2. The route authenticates the admin and validates the question, locale and optional history.
+3. `lib/services/weather-assistant.ts` calls Responses API with instructions,
+   the previous questions in chronological order, the current question and two
+   function tools, `get_weather` and `get_forecast`. Each turn gets fresh weather data.
 4. Both tools geocode a location name. `get_weather` fetches current conditions.
    `get_forecast` fetches seven daily forecasts starting on the current local date.
 5. The service sends `function_call_output` with the original `call_id` and
@@ -53,7 +54,7 @@ under `weather-assistant`, with a `weather-assistant` tag and feature/locale
 metadata. OpenAI calls include the model, messages and token usage. Each
 weather tool execution has a child tool span with its call ID, arguments,
 result, duration and error status, including errors returned as tool results.
-There is no persistent conversation memory to instrument.
+Each request supplies its own recent context from the tab.
 
 `next.config.ts` keeps `openai` external to the server bundle so startup
 instrumentation and route handlers share the same patched SDK instance.

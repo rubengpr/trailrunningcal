@@ -29,6 +29,26 @@ describe('weather assistant access and input', () => {
     expect(mocks.ask).not.toHaveBeenCalled();
   });
 
+  it('passes validated history to the service in order', async () => {
+    mocks.ask.mockResolvedValue({ answer: 'Mañana en Madrid…', usedWeather: true, toolCalls: [] });
+    const response = await POST(request({
+      question: ' ¿Y mañana? ', locale: 'es', history: [' ¿Qué tiempo hace hoy en Madrid? ', ' ¿Y hoy por la tarde? '],
+    }));
+    expect(response.status).toBe(200);
+    expect(mocks.ask).toHaveBeenCalledWith({
+      question: '¿Y mañana?', locale: 'es', history: ['¿Qué tiempo hace hoy en Madrid?', '¿Y hoy por la tarde?'],
+    }, expect.any(AbortSignal));
+  });
+
+  it.each([null, 'Madrid', ['  '], [123], [{ role: 'assistant', content: 'Madrid' }], ['x'.repeat(2001)], Array(5).fill('Madrid')])(
+    'rejects invalid history before external calls: %j', async history => {
+      const response = await POST(request({ question: '¿Y mañana?', locale: 'es', history }));
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({ error: 'Invalid question history' });
+      expect(mocks.ask).not.toHaveBeenCalled();
+    },
+  );
+
   it('handles malformed JSON', async () => {
     const response = await POST(new Request('http://localhost/api/weather-assistant', { method: 'POST', body: '{' }));
     expect(response.status).toBe(400);

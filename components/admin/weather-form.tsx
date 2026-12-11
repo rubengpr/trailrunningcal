@@ -7,7 +7,7 @@ import { ArrowUp, ChevronDown, LoaderCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ErrorMessage } from '@/components/ui/error-message';
 import { askWeather } from '@/lib/api/weather-assistant';
-import { maxQuestionLength } from '@/lib/weather/utils';
+import { isWeatherQuestion, maxQuestionHistory, maxQuestionLength } from '@/lib/weather/utils';
 import type { Locale } from '@/i18n';
 import type { WeatherToolCall } from '@/types/weather.types';
 
@@ -74,7 +74,8 @@ export default function WeatherForm({ userId }: { userId: string }) {
     setExchanges([...exchanges, { question: message }]);
     let exchange: Exchange;
     try {
-      const { answer, toolCalls } = await askWeather({ question: message, locale });
+      const history = exchanges.slice(-maxQuestionHistory).map(exchange => exchange.question).filter(isWeatherQuestion);
+      const { answer, toolCalls } = await askWeather({ question: message, locale, history });
       exchange = { question: message, answer, toolCalls };
     } catch {
       exchange = { question: message, failed: true };

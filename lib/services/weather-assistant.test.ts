@@ -66,6 +66,44 @@ describe('weather assistant loop', () => {
     expect(mocks.create.mock.calls[1][0].input[0].output).toBe(JSON.stringify(forecast));
   });
 
+  it.each([
+    {
+      name: 'keeps Madrid when asked about tomorrow',
+      history: ['¿Qué tiempo hace hoy en Madrid?'],
+      question: '¿Y mañana?',
+      location: 'Madrid',
+    },
+    {
+      name: 'keeps tomorrow when the location changes to Berga',
+      history: ['¿Qué tiempo hace hoy en Madrid?', '¿Y mañana?'],
+      question: '¿Y en Berga?',
+      location: 'Berga',
+    },
+    {
+      name: 'keeps the rain forecast for tomorrow when the user supplies Madrid',
+      history: ['¿Lloverá mañana?'],
+      question: 'Madrid',
+      location: 'Madrid',
+    },
+  ])('$name', async ({ history, question, location }) => {
+    const forecast = { location, timezone: 'Europe/Madrid', days: [{ date: '2026-12-12', precipitationMm: 0 }] };
+    mocks.forecast.mockResolvedValue(forecast);
+    mocks.create.mockResolvedValueOnce(call(JSON.stringify({ location }), 'get_forecast'))
+      .mockResolvedValueOnce({ ...final, output_text: `Mañana en ${location} no se espera lluvia.` });
+
+    const result = await askWeather({ question, locale: 'es', history });
+
+    const first = mocks.create.mock.calls[0][0];
+    expect(first.input).toEqual([...history, question].map(content => ({ role: 'user', content })));
+    expect(first.previous_response_id).toBeUndefined();
+    expect(mocks.forecast).toHaveBeenCalledWith(location, expect.any(AbortSignal));
+    expect(mocks.weather).not.toHaveBeenCalled();
+    expect(result.toolCalls).toMatchObject([{ name: 'get_forecast', input: { location }, result: forecast }]);
+    expect(mocks.create.mock.calls[1][0].input).toEqual([{
+      type: 'function_call_output', call_id: 'call-1', output: JSON.stringify(forecast),
+    }]);
+  });
+
   it('returns a clarification without executing weather when the model requests a location', async () => {
     mocks.create.mockResolvedValue({ ...final, output_text: '¿En qué localidad?' });
     const result = await askWeather({ question: '¿Qué tiempo hace?', locale: 'es' });

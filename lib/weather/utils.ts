@@ -1,4 +1,11 @@
 export const maxQuestionLength = 2000;
+export const maxQuestionHistory = 4;
+
+export function isWeatherQuestion(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  const length = value.trim().length;
+  return length > 0 && length <= maxQuestionLength;
+}
 
 export function parseLocation(argumentsText: string): string | null {
   let value: unknown;

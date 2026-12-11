@@ -2,6 +2,7 @@ import type { Locale } from '@/i18n';
 
 export interface WeatherQuestion {
   question: string;
+  history?: string[];
   locale: Locale;
 }
 
