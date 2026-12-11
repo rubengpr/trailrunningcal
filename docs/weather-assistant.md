@@ -14,7 +14,7 @@ chat history in the application and no tool inspector in the UI.
 
 - `OPENAI_API_KEY`: existing server-side credential.
 - `WEATHER_ASSISTANT_MODEL`: optional override; default `gpt-4.1-mini`.
-- Weather provider: Open-Meteo current weather and geocoding, with no API key
+- Weather provider: Open-Meteo current weather, daily forecasts and geocoding, with no API key
   for this personal learning prototype. Review provider subscription terms
   before expanding it to commercial/public use.
 
@@ -24,14 +24,14 @@ chat history in the application and no tool inspector in the UI.
    `lib/api/weather-assistant.ts`.
 2. The route authenticates the admin and validates the input.
 3. `lib/services/weather-assistant.ts` calls Responses API with instructions
-   and a single `get_weather` function tool.
-4. The tool accepts a location name. Its implementation geocodes that name
-   and fetches model-based current conditions through the Open-Meteo client.
+   and two function tools, `get_weather` and `get_forecast`.
+4. Both tools geocode a location name. `get_weather` fetches current conditions.
+   `get_forecast` fetches seven daily forecasts starting on the current local date.
 5. The service sends `function_call_output` with the original `call_id` and
    uses `previous_response_id` to continue the same chain. Instructions and
    tools are supplied on every model request.
 6. A completed response with no pending function calls and nonempty text is
-   returned as `{ success: true, data: { answer, usedWeather } }`.
+   returned as `{ success: true, data: { answer, usedWeather, toolCalls } }`.
 
 The browser cannot supply a previous response ID or choose tools/models.
 There are at most three model requests and two weather lookups per submission,
@@ -40,7 +40,7 @@ failures are returned to the model as structured tool results. Unknown tools,
 incomplete responses and upstream model errors fail safely.
 
 The geocoder uses its highest-ranked match, which is included in the answer.
-Add a country or region to distinguish towns with the same name. The assistant provides current conditions using data from [Open-Meteo](https://open-meteo.com).
+Add a country or region to distinguish towns with the same name. The assistant provides current conditions and daily forecasts using data from [Open-Meteo](https://open-meteo.com).
 
 OpenAI responses use `store: true` for the response chain; no IDs or weather
 results are persisted in the Trailrunningcal database.
@@ -51,7 +51,7 @@ When `LATITUDE_API_KEY` and `LATITUDE_PROJECT_SLUG` are configured, the existing
 startup instrumentation exports the run to Latitude. Each question is grouped
 under `weather-assistant`, with a `weather-assistant` tag and feature/locale
 metadata. OpenAI calls include the model, messages and token usage. Each
-`get_weather` execution has a child tool span with its call ID, arguments,
+weather tool execution has a child tool span with its call ID, arguments,
 result, duration and error status, including errors returned as tool results.
 There is no persistent conversation memory to instrument.
 

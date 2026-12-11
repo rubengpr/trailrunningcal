@@ -23,9 +23,25 @@ export interface CurrentWeather {
   weatherCode: number;
 }
 
+export interface ForecastDay {
+  date: string;
+  weatherCode: number | null;
+  minTemperatureC: number | null;
+  maxTemperatureC: number | null;
+  maxPrecipitationProbabilityPercent: number | null;
+  precipitationMm: number | null;
+  maxWindSpeedKmh: number | null;
+}
+
+export interface WeatherForecast {
+  location: string;
+  timezone: string;
+  days: ForecastDay[];
+}
+
 export interface WeatherToolCall {
-  name: 'get_weather';
+  name: 'get_weather' | 'get_forecast';
   input: { location: string | null };
-  result: CurrentWeather | { error: 'invalid_location_argument' | 'location_not_found' | 'weather_unavailable' };
+  result: CurrentWeather | WeatherForecast | { error: 'invalid_location_argument' | 'location_not_found' | 'weather_unavailable' };
   durationMs: number;
 }

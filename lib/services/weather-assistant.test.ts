@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({ create: vi.fn(), weather: vi.fn() }));
+const mocks = vi.hoisted(() => ({ create: vi.fn(), weather: vi.fn(), forecast: vi.fn() }));
 vi.mock('@/lib/integrations/openai/client', () => ({
   createOpenAIClient: () => ({ responses: { create: mocks.create } }),
 }));
-vi.mock('@/lib/integrations/open-meteo/client', () => ({ getCurrentWeather: mocks.weather }));
+vi.mock('@/lib/integrations/open-meteo/client', () => ({ getCurrentWeather: mocks.weather, getForecast: mocks.forecast }));
 vi.mock('@/lib/integrations/langfuse/tracing', () => ({
   traceAiWorkflow: vi.fn((_options, execute) => execute()),
 }));
@@ -34,7 +34,7 @@ describe('weather assistant loop', () => {
     mocks.weather.mockResolvedValue({ location: 'Berga, España', temperatureC: 18 });
 
     await expect(askWeather({ question: '¿Qué tiempo hace en Berga?', locale: 'es' }))
-      .resolves.toEqual({ answer: final.output_text, usedWeather: true });
+      .resolves.toMatchObject({ answer: final.output_text, usedWeather: true, toolCalls: [{ name: 'get_weather' }] });
     expect(mocks.weather).toHaveBeenCalledWith('Berga', expect.any(AbortSignal));
     const first = mocks.create.mock.calls[0][0];
     const next = mocks.create.mock.calls[1][0];
@@ -51,10 +51,25 @@ describe('weather assistant loop', () => {
     expect(traceTool).toHaveBeenCalledWith('get_weather', 'call-1', '{"location":"Berga"}', expect.any(Function));
   });
 
+  it('executes the forecast tool for tomorrow and returns its dated data to the model', async () => {
+    const forecast = { location: 'Madrid, España', timezone: 'Europe/Madrid', days: [{ date: '2026-12-12', maxTemperatureC: 12 }] };
+    mocks.create.mockResolvedValueOnce(call('{"location":"Madrid"}', 'get_forecast'))
+      .mockResolvedValueOnce({ ...final, output_text: 'Mañana en Madrid se esperan 12 °C de máxima.' });
+    mocks.forecast.mockResolvedValue(forecast);
+
+    const result = await askWeather({ question: '¿Qué tiempo hará mañana en Madrid?', locale: 'es' });
+
+    expect(mocks.forecast).toHaveBeenCalledWith('Madrid', expect.any(AbortSignal));
+    expect(mocks.weather).not.toHaveBeenCalled();
+    expect(result.usedWeather).toBe(true);
+    expect(result.toolCalls).toMatchObject([{ name: 'get_forecast', result: forecast }]);
+    expect(mocks.create.mock.calls[1][0].input[0].output).toBe(JSON.stringify(forecast));
+  });
+
   it('returns a clarification without executing weather when the model requests a location', async () => {
     mocks.create.mockResolvedValue({ ...final, output_text: '¿En qué localidad?' });
     const result = await askWeather({ question: '¿Qué tiempo hace?', locale: 'es' });
-    expect(result).toEqual({ answer: '¿En qué localidad?', usedWeather: false });
+    expect(result).toEqual({ answer: '¿En qué localidad?', usedWeather: false, toolCalls: [] });
     expect(mocks.weather).not.toHaveBeenCalled();
     expect(mocks.create).toHaveBeenCalledTimes(1);
   });

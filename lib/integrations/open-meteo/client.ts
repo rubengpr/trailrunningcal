@@ -1,16 +1,18 @@
-import type { CurrentWeather } from '@/types/weather.types';
+import type { CurrentWeather, WeatherForecast } from '@/types/weather.types';
 
-interface LocationResponse {
-  results?: {
-    name: string;
-    latitude: number;
-    longitude: number;
-    admin1?: string;
-    country?: string;
-  }[];
+interface Place {
+  name: string;
+  latitude: number;
+  longitude: number;
+  admin1?: string;
+  country?: string;
 }
 
-interface ForecastResponse {
+interface LocationResponse {
+  results?: Place[];
+}
+
+interface CurrentResponse {
   timezone: string;
   current: {
     time: string;
@@ -23,6 +25,21 @@ interface ForecastResponse {
   };
 }
 
+interface DailyResponse {
+  timezone: string;
+  daily: {
+    time: string[];
+    weather_code: (number | null)[];
+    temperature_2m_min: (number | null)[];
+    temperature_2m_max: (number | null)[];
+    precipitation_probability_max: (number | null)[];
+    precipitation_sum: (number | null)[];
+    wind_speed_10m_max: (number | null)[];
+  };
+}
+
+const forecastDays = 7;
+
 async function read<T>(url: URL, signal: AbortSignal): Promise<T> {
   const response = await fetch(url, {
     cache: 'no-store',
@@ -32,10 +49,7 @@ async function read<T>(url: URL, signal: AbortSignal): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-export async function getCurrentWeather(
-  location: string,
-  signal: AbortSignal,
-): Promise<CurrentWeather | null> {
+async function resolveLocation(location: string, signal: AbortSignal): Promise<Place | null> {
   const search = new URL('https://geocoding-api.open-meteo.com/v1/search');
   search.search = new URLSearchParams({
     name: location,
@@ -50,18 +64,37 @@ export async function getCurrentWeather(
     throw new Error('Invalid weather location');
   }
 
-  const forecast = new URL('https://api.open-meteo.com/v1/forecast');
-  forecast.search = new URLSearchParams({
+  return place;
+}
+
+function formatLocation(place: Place): string {
+  return [place.name, place.admin1, place.country].filter(Boolean).join(', ');
+}
+
+function forecastUrl(place: Place): URL {
+  const url = new URL('https://api.open-meteo.com/v1/forecast');
+  url.search = new URLSearchParams({
     latitude: String(place.latitude),
     longitude: String(place.longitude),
-    current: 'temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m',
     temperature_unit: 'celsius',
     wind_speed_unit: 'kmh',
     precipitation_unit: 'mm',
     timezone: 'auto',
-    forecast_days: '1',
   }).toString();
-  const data = await read<ForecastResponse>(forecast, signal);
+  return url;
+}
+
+export async function getCurrentWeather(
+  location: string,
+  signal: AbortSignal,
+): Promise<CurrentWeather | null> {
+  const place = await resolveLocation(location, signal);
+  if (!place) return null;
+
+  const url = forecastUrl(place);
+  url.searchParams.set('current', 'temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m');
+  url.searchParams.set('forecast_days', '1');
+  const data = await read<CurrentResponse>(url, signal);
   const current = data.current;
   const values = [current?.temperature_2m, current?.apparent_temperature,
     current?.relative_humidity_2m, current?.precipitation,
@@ -70,7 +103,7 @@ export async function getCurrentWeather(
     throw new Error('Invalid current weather');
   }
   return {
-    location: [place.name, place.admin1, place.country].filter(Boolean).join(', '),
+    location: formatLocation(place),
     time: current.time,
     timezone: data.timezone,
     temperatureC: current.temperature_2m,
@@ -80,4 +113,36 @@ export async function getCurrentWeather(
     windSpeedKmh: current.wind_speed_10m,
     weatherCode: current.weather_code,
   };
+}
+
+export async function getForecast(location: string, signal: AbortSignal): Promise<WeatherForecast | null> {
+  const place = await resolveLocation(location, signal);
+  if (!place) return null;
+
+  const url = forecastUrl(place);
+  url.searchParams.set('daily', 'weather_code,temperature_2m_min,temperature_2m_max,precipitation_probability_max,precipitation_sum,wind_speed_10m_max');
+  url.searchParams.set('forecast_days', String(forecastDays));
+  const { timezone, daily } = await read<DailyResponse>(url, signal);
+  if (!timezone || !Array.isArray(daily?.time) || daily.time.length !== forecastDays) {
+    throw new Error('Invalid daily forecast');
+  }
+
+  const days = daily.time.map((date, index) => {
+    const day = {
+      date,
+      weatherCode: daily.weather_code?.[index],
+      minTemperatureC: daily.temperature_2m_min?.[index],
+      maxTemperatureC: daily.temperature_2m_max?.[index],
+      maxPrecipitationProbabilityPercent: daily.precipitation_probability_max?.[index],
+      precipitationMm: daily.precipitation_sum?.[index],
+      maxWindSpeedKmh: daily.wind_speed_10m_max?.[index],
+    };
+    const { date: localDate, ...values } = day;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(localDate) || !Object.values(values).every(value => value === null || Number.isFinite(value))) {
+      throw new Error('Invalid daily forecast');
+    }
+    return day;
+  });
+
+  return { location: formatLocation(place), timezone, days };
 }
