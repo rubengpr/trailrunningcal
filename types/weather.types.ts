@@ -40,9 +40,29 @@ export interface WeatherForecast {
   days: ForecastDay[];
 }
 
+export interface HourlyWindow {
+  startLocal: string;
+  endLocal: string;
+}
+
+export interface ForecastHour {
+  time: string;
+  temperatureC: number | null;
+  previousHourPrecipitationProbabilityPercent: number | null;
+  previousHourPrecipitationMm: number | null;
+  windSpeedKmh: number | null;
+  previousHourWindGustKmh: number | null;
+}
+
+export interface HourlyForecast extends HourlyWindow {
+  location: string;
+  timezone: string;
+  hours: ForecastHour[];
+}
+
 export interface WeatherToolCall {
-  name: 'get_weather' | 'get_forecast';
-  input: { location: string | null; dates?: string[] | null };
-  result: CurrentWeather | WeatherForecast | { error: 'invalid_location_argument' | 'invalid_forecast_dates' | 'forecast_dates_unavailable' | 'location_not_found' | 'weather_unavailable' };
+  name: 'get_weather' | 'get_forecast' | 'get_hourly_forecast';
+  input: { location: string | null; dates?: string[] | null } & Partial<HourlyWindow>;
+  result: CurrentWeather | WeatherForecast | HourlyForecast | { error: 'invalid_location_argument' | 'invalid_hourly_window' | 'invalid_forecast_dates' | 'forecast_dates_unavailable' | 'location_not_found' | 'weather_unavailable' };
   durationMs: number;
 }

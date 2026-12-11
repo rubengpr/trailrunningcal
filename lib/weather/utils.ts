@@ -1,4 +1,4 @@
-import type { WeatherForecast } from '@/types/weather.types';
+import type { HourlyWindow, WeatherForecast } from '@/types/weather.types';
 
 export const maxQuestionLength = 2000;
 export const maxQuestionHistory = 4;
@@ -52,4 +52,17 @@ export function selectForecastDates(forecast: WeatherForecast, dates: string[]):
   });
   if (!requestedDates.every(date => availableDates.includes(date))) return null;
   return { ...forecast, days: forecast.days.filter(day => requestedDates.includes(day.date)) };
+}
+
+export function isLocalHour(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):00$/.test(value)) return false;
+  const date = new Date(`${value}:00Z`);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 16) === value;
+}
+
+export function parseHourlyWindow(startLocal: unknown, endLocal: unknown): HourlyWindow | null {
+  if (!isLocalHour(startLocal) || !isLocalHour(endLocal) || endLocal < startLocal) return null;
+  const durationMs = Date.parse(`${endLocal}:00Z`) - Date.parse(`${startLocal}:00Z`);
+  if (durationMs >= 7 * 24 * 60 * 60 * 1000) return null;
+  return { startLocal, endLocal };
 }

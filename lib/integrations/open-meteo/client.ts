@@ -1,4 +1,5 @@
-import type { CurrentWeather, WeatherForecast } from '@/types/weather.types';
+import { isLocalHour, parseHourlyWindow } from '@/lib/weather/utils';
+import type { CurrentWeather, HourlyForecast, HourlyWindow, WeatherForecast } from '@/types/weather.types';
 
 interface Place {
   name: string;
@@ -36,6 +37,21 @@ interface DailyResponse {
     precipitation_sum: (number | null)[];
     wind_speed_10m_max: (number | null)[];
   };
+}
+
+const hourlyVariables = [
+  'temperature_2m',
+  'precipitation_probability',
+  'precipitation',
+  'wind_speed_10m',
+  'wind_gusts_10m',
+] as const;
+
+type HourlyVariable = typeof hourlyVariables[number];
+
+interface HourlyResponse {
+  timezone: string;
+  hourly: { time: string[] } & Partial<Record<HourlyVariable, (number | null)[] | null>>;
 }
 
 const forecastDays = 7;
@@ -145,4 +161,43 @@ export async function getForecast(location: string, signal: AbortSignal): Promis
   });
 
   return { location: formatLocation(place), timezone, days };
+}
+
+export async function getHourlyForecast(
+  location: string,
+  { startLocal, endLocal }: HourlyWindow,
+  signal: AbortSignal,
+): Promise<HourlyForecast | null> {
+  if (!parseHourlyWindow(startLocal, endLocal)) throw new Error('Invalid hourly forecast window');
+  const place = await resolveLocation(location, signal);
+  if (!place) return null;
+
+  const url = forecastUrl(place);
+  url.searchParams.set('hourly', hourlyVariables.join(','));
+  url.searchParams.set('start_hour', startLocal);
+  url.searchParams.set('end_hour', endLocal);
+  const { timezone, hourly } = await read<HourlyResponse>(url, signal);
+  if (!timezone || !Array.isArray(hourly?.time) || hourly.time.length === 0 || !hourly.time.every((time, index) =>
+    isLocalHour(time) && time >= startLocal && time <= endLocal && (index === 0 || time > hourly.time[index - 1]),
+  )) {
+    throw new Error('Invalid hourly forecast timestamps');
+  }
+  for (const variable of hourlyVariables) {
+    const series = hourly[variable];
+    if (series != null && (!Array.isArray(series) || series.length !== hourly.time.length
+      || !series.every(value => value === null || Number.isFinite(value)))) {
+      throw new Error('Invalid hourly forecast measurements');
+    }
+  }
+
+  const hours = hourly.time.map((time, index) => ({
+    time,
+    temperatureC: hourly.temperature_2m?.[index] ?? null,
+    previousHourPrecipitationProbabilityPercent: hourly.precipitation_probability?.[index] ?? null,
+    previousHourPrecipitationMm: hourly.precipitation?.[index] ?? null,
+    windSpeedKmh: hourly.wind_speed_10m?.[index] ?? null,
+    previousHourWindGustKmh: hourly.wind_gusts_10m?.[index] ?? null,
+  }));
+
+  return { location: formatLocation(place), timezone, startLocal, endLocal, hours };
 }

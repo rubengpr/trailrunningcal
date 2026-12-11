@@ -1126,6 +1126,7 @@
         "errors": {
           "invalid_location_argument": "The location is invalid.",
           "location_not_found": "The location was not found.",
+          "invalid_hourly_window": "The requested time window is invalid.",
           "invalid_forecast_dates": "The forecast dates are invalid.",
           "forecast_dates_unavailable": "The requested dates are outside the seven-day forecast.",
           "weather_unavailable": "The weather could not be retrieved."

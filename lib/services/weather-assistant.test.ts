@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({ create: vi.fn(), weather: vi.fn(), forecast: vi.fn() }));
+const mocks = vi.hoisted(() => ({ create: vi.fn(), weather: vi.fn(), forecast: vi.fn(), hourly: vi.fn() }));
 vi.mock('@/lib/integrations/openai/client', () => ({
   createOpenAIClient: () => ({ responses: { create: mocks.create } }),
 }));
-vi.mock('@/lib/integrations/open-meteo/client', () => ({ getCurrentWeather: mocks.weather, getForecast: mocks.forecast }));
+vi.mock('@/lib/integrations/open-meteo/client', () => ({
+  getCurrentWeather: mocks.weather, getForecast: mocks.forecast, getHourlyForecast: mocks.hourly,
+}));
 vi.mock('@/lib/integrations/langfuse/tracing', () => ({
   traceAiWorkflow: vi.fn((_options, execute) => execute()),
 }));
@@ -95,7 +97,7 @@ describe('weather assistant loop', () => {
     const result = await askWeather({ question, locale: 'es', history });
 
     const first = mocks.create.mock.calls[0][0];
-    expect(first.input).toEqual([...history, question].map(content => ({ role: 'user', content })));
+    expect(first.input).toEqual([{ role: 'user', content: JSON.stringify({ question, history }) }]);
     expect(first.previous_response_id).toBeUndefined();
     expect(mocks.forecast).toHaveBeenCalledWith(location, expect.any(AbortSignal));
     expect(mocks.weather).not.toHaveBeenCalled();
@@ -147,6 +149,40 @@ describe('weather assistant loop', () => {
 
     expect(result.usedWeather).toBe(false);
     expect(result.toolCalls[0].result).toEqual({ error: 'forecast_dates_unavailable' });
+  });
+
+  it('passes the requested local hours to the hourly forecast tool and returns its output', async () => {
+    const window = { startLocal: '2026-12-12T08:00', endLocal: '2026-12-12T12:00' };
+    const forecast = { location: 'Madrid', timezone: 'Europe/Madrid', ...window, hours: [{ time: window.startLocal, temperatureC: 5 }] };
+    mocks.hourly.mockResolvedValue(forecast);
+    mocks.create.mockResolvedValueOnce(call(JSON.stringify({ location: 'Madrid', ...window }), 'get_hourly_forecast'))
+      .mockResolvedValueOnce(final);
+
+    const input = { question: '¿Y de 8 a 12?', locale: 'es' as const, history: ['¿Qué tiempo hará mañana en Madrid?'] };
+    const result = await askWeather(input);
+
+    expect(mocks.create.mock.calls[0][0].input).toEqual([{
+      role: 'user', content: JSON.stringify({ question: input.question, history: input.history }),
+    }]);
+    expect(mocks.hourly).toHaveBeenCalledWith('Madrid', window, expect.any(AbortSignal));
+    expect(mocks.forecast).not.toHaveBeenCalled();
+    expect(result.toolCalls).toMatchObject([{ name: 'get_hourly_forecast', input: { location: 'Madrid', ...window }, result: forecast }]);
+    expect(JSON.parse(mocks.create.mock.calls[1][0].input[0].output)).toEqual(forecast);
+  });
+
+  it.each([
+    { startLocal: '2026-12-12T12:00', endLocal: '2026-12-12T08:00' },
+    { startLocal: '2026-02-30T08:00', endLocal: '2026-03-02T09:00' },
+    { startLocal: '2026-12-12T08:30', endLocal: '2026-12-12T12:00' },
+  ])('rejects an invalid hourly window before consulting the provider', async window => {
+    mocks.create.mockResolvedValueOnce(call(JSON.stringify({ location: 'Madrid', ...window }), 'get_hourly_forecast'))
+      .mockResolvedValueOnce(final);
+
+    const result = await askWeather({ question: '¿Qué tiempo hará en Madrid?', locale: 'es' });
+
+    expect(result.usedWeather).toBe(false);
+    expect(result.toolCalls[0].result).toEqual({ error: 'invalid_hourly_window' });
+    expect(mocks.hourly).not.toHaveBeenCalled();
   });
 
   it('returns a clarification without executing weather when the model requests a location', async () => {

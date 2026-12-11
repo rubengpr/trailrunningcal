@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { getCurrentWeather, getForecast } from '@/lib/integrations/open-meteo/client';
+import { getCurrentWeather, getForecast, getHourlyForecast } from '@/lib/integrations/open-meteo/client';
 
 afterEach(() => vi.unstubAllGlobals());
 const signal = () => new AbortController().signal;
@@ -79,5 +79,76 @@ describe('daily forecast integration', () => {
       .mockResolvedValueOnce(Response.json({ timezone: 'Europe/Madrid', daily: { ...daily, temperature_2m_min: [] } }));
     vi.stubGlobal('fetch', fetch);
     await expect(getForecast('Berga', signal())).rejects.toThrow('Invalid daily forecast');
+  });
+});
+
+
+describe('hourly forecast integration', () => {
+  const startLocal = '2026-12-12T08:00';
+  const endLocal = '2026-12-12T09:00';
+  const window = { startLocal, endLocal };
+  const hourly = {
+    time: [startLocal, endLocal],
+    temperature_2m: [3, 5],
+    precipitation_probability: [0, 40],
+    precipitation: [0, 0.3],
+    wind_speed_10m: [7, 9],
+    wind_gusts_10m: [11, 16],
+  };
+
+  it('requests hourly variables for the supplied local time window', async () => {
+    const fetch = vi.fn().mockResolvedValueOnce(Response.json({ results: [place] }))
+      .mockResolvedValueOnce(Response.json({ timezone: 'Europe/Madrid', hourly }));
+    vi.stubGlobal('fetch', fetch);
+
+    await getHourlyForecast('Berga', window, signal());
+
+    const [search] = fetch.mock.calls[0];
+    const [request, options] = fetch.mock.calls[1];
+    expect(search.searchParams.get('name')).toBe('Berga');
+    expect(request.origin + request.pathname).toBe('https://api.open-meteo.com/v1/forecast');
+    expect(Object.fromEntries(request.searchParams)).toEqual({
+      latitude: '42.1', longitude: '1.85', temperature_unit: 'celsius', wind_speed_unit: 'kmh',
+      precipitation_unit: 'mm', timezone: 'auto', start_hour: startLocal, end_hour: endLocal,
+      hourly: 'temperature_2m,precipitation_probability,precipitation,wind_speed_10m,wind_gusts_10m',
+    });
+    expect(options.cache).toBe('no-store');
+  });
+
+  it('aligns the values with their local timestamps and keeps zero measurements', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(Response.json({ results: [place] }))
+      .mockResolvedValueOnce(Response.json({ timezone: 'Europe/Madrid', hourly })));
+
+    await expect(getHourlyForecast('Berga', window, signal())).resolves.toEqual({
+      location: 'Berga, Cataluña, España', timezone: 'Europe/Madrid', ...window,
+      hours: [
+        { time: startLocal, temperatureC: 3, previousHourPrecipitationProbabilityPercent: 0,
+          previousHourPrecipitationMm: 0, windSpeedKmh: 7, previousHourWindGustKmh: 11 },
+        { time: endLocal, temperatureC: 5, previousHourPrecipitationProbabilityPercent: 40,
+          previousHourPrecipitationMm: 0.3, windSpeedKmh: 9, previousHourWindGustKmh: 16 },
+      ],
+    });
+  });
+
+  it('returns null for missing values and omitted series', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(Response.json({ results: [place] }))
+      .mockResolvedValueOnce(Response.json({ timezone: 'Europe/Madrid', hourly: {
+        time: hourly.time, temperature_2m: [null, 5], precipitation: [0, null], wind_speed_10m: null,
+      } })));
+
+    const forecast = await getHourlyForecast('Berga', window, signal());
+
+    expect(forecast?.hours).toEqual([
+      { time: startLocal, temperatureC: null, previousHourPrecipitationProbabilityPercent: null,
+        previousHourPrecipitationMm: 0, windSpeedKmh: null, previousHourWindGustKmh: null },
+      { time: endLocal, temperatureC: 5, previousHourPrecipitationProbabilityPercent: null,
+        previousHourPrecipitationMm: null, windSpeedKmh: null, previousHourWindGustKmh: null },
+    ]);
+  });
+
+  it('rejects a series whose values cannot be aligned with the timestamps', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(Response.json({ results: [place] }))
+      .mockResolvedValueOnce(Response.json({ timezone: 'Europe/Madrid', hourly: { ...hourly, precipitation: [0] } })));
+    await expect(getHourlyForecast('Berga', window, signal())).rejects.toThrow('Invalid hourly forecast measurements');
   });
 });

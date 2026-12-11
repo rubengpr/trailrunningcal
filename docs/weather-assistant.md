@@ -24,11 +24,13 @@ which weather tools ran for that turn.
    `lib/api/weather-assistant.ts`.
 2. The route authenticates the admin and validates the question, locale and optional history.
 3. `lib/services/weather-assistant.ts` calls Responses API with instructions,
-   the previous questions in chronological order, the current question and two
-   function tools, `get_weather` and `get_forecast`. Each turn gets fresh weather data.
-4. Both tools geocode a location name. `get_weather` fetches current conditions.
+   the active question, its separate chronological history and the `get_weather`,
+   `get_forecast` and `get_hourly_forecast` tools.
+4. The tools geocode a location name. `get_weather` fetches current conditions.
    `get_forecast` selects the requested dates from seven daily forecasts starting
    on the current local date. Relative days use the forecast location’s timezone.
+   `get_hourly_forecast` requests a local time window and returns hourly temperature,
+   wind, gusts and precipitation measurements.
 5. The service sends `function_call_output` with the original `call_id` and
    uses `previous_response_id` to continue the same chain. Instructions and
    tools are supplied on every model request.
