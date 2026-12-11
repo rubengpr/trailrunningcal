@@ -10,9 +10,9 @@ interface DashboardLayoutProps {
 
 export function DashboardLayout({ navItems, children, fullHeight = false }: DashboardLayoutProps) {
   return (
-    <div className={`flex flex-col md:flex-row${fullHeight ? ' min-h-dvh' : ''}`}>
+    <div className={`flex flex-col md:flex-row${fullHeight ? ' min-h-dvh md:h-dvh md:overflow-hidden' : ''}`}>
       <Sidebar navItems={navItems} />
-      <div className={`flex w-full flex-col p-6${fullHeight ? ' min-w-0 flex-1' : ''}`}>
+      <div className={`flex w-full flex-col p-6${fullHeight ? ' min-h-0 min-w-0 flex-1' : ''}`}>
         {children}
       </div>
     </div>

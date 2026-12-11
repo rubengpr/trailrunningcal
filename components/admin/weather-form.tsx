@@ -26,13 +26,21 @@ export default function WeatherForm({ userId }: { userId: string }) {
   const [pending, setPending] = useState(false);
   const [required, setRequired] = useState(false);
   const composer = useRef<HTMLFormElement>(null);
+  const transcript = useRef<HTMLDivElement>(null);
   const storageKey = `weather-chat:${userId}`;
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
       try {
         const saved = sessionStorage.getItem(storageKey);
-        if (saved) setExchanges(JSON.parse(saved) as Exchange[]);
+        const history: unknown = saved ? JSON.parse(saved) : [];
+        if (Array.isArray(history)) {
+          setExchanges(history.filter((entry): entry is Exchange =>
+            typeof entry?.question === 'string'
+            && (entry.answer === undefined || typeof entry.answer === 'string')
+            && (entry.toolCalls === undefined || Array.isArray(entry.toolCalls)),
+          ));
+        }
       } catch {
         // The conversation can still run when browser storage is unavailable.
       }
@@ -41,7 +49,14 @@ export default function WeatherForm({ userId }: { userId: string }) {
   }, [storageKey]);
 
   useEffect(() => {
-    if (exchanges.length) composer.current?.scrollIntoView({ block: 'end' });
+    const history = transcript.current;
+    if (!history || !exchanges.length) return;
+
+    if (getComputedStyle(history).overflowY === 'auto') {
+      history.scrollTop = history.scrollHeight;
+    } else {
+      composer.current?.scrollIntoView({ block: 'end' });
+    }
   }, [exchanges]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -76,10 +91,10 @@ export default function WeatherForm({ userId }: { userId: string }) {
   }
 
   return (
-    <div className="flex flex-1 flex-col gap-6">
-      <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
-      <div className="flex flex-1 flex-col justify-end">
-        <ol role="log" aria-live="polite" className="space-y-5">
+    <div className="flex min-h-0 flex-1 flex-col gap-6">
+      <h1 className="shrink-0 text-2xl font-semibold tracking-tight">{t('title')}</h1>
+      <div ref={transcript} className="flex min-h-0 flex-1 flex-col md:overflow-y-auto">
+        <ol role="log" aria-live="polite" className="mt-auto space-y-5">
           {exchanges.map((exchange, index) => (
             <li key={index} className="flex flex-col gap-3">
               <p className="max-w-[85%] self-end whitespace-pre-wrap wrap-break-word rounded-2xl rounded-br-sm bg-gray-100 px-4 py-2 text-gray-900">
@@ -118,7 +133,7 @@ export default function WeatherForm({ userId }: { userId: string }) {
           ))}
         </ol>
       </div>
-      <form ref={composer} onSubmit={submit} noValidate className="sticky bottom-0 bg-white pb-[env(safe-area-inset-bottom)]">
+      <form ref={composer} onSubmit={submit} noValidate className="sticky bottom-0 shrink-0 bg-white pb-[env(safe-area-inset-bottom)] md:static">
         {required ? <ErrorMessage message={t('required')} showRetry={false} variant="compact" /> : null}
         <label htmlFor="weather-question" className="sr-only">{t('question')}</label>
         <div className="flex items-end gap-1 rounded-3xl border border-gray-300 bg-gray-50 p-1 focus-within:ring-2 focus-within:ring-gray-700">
