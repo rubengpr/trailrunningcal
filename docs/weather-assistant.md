@@ -43,7 +43,7 @@ with an overall timeout. Invalid arguments, missing locations and provider
 failures are returned to the model as structured tool results. Unknown tools,
 incomplete responses and upstream model errors fail safely.
 
-The geocoder uses its highest-ranked match, which is included in the answer.
+The geocoder prefers an exact town name among the results, then uses the provider’s ranking. The resolved location is included in the answer.
 Add a country or region to distinguish towns with the same name. The assistant provides current conditions and daily forecasts using data from [Open-Meteo](https://open-meteo.com).
 
 OpenAI responses use `store: true` for the response chain; no IDs or weather

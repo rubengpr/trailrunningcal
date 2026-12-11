@@ -115,6 +115,18 @@ describe('hourly forecast integration', () => {
     expect(options.cache).toBe('no-store');
   });
 
+  it('prefers the exact town over a more highly ranked prefix match', async () => {
+    const bergamo = { name: 'Bérgamo', country: 'Italia', latitude: 45.7, longitude: 9.67 };
+    const fetch = vi.fn().mockResolvedValueOnce(Response.json({ results: [bergamo, place] }))
+      .mockResolvedValueOnce(Response.json({ timezone: 'Europe/Madrid', hourly }));
+    vi.stubGlobal('fetch', fetch);
+
+    const forecast = await getHourlyForecast('Berga', window, signal());
+
+    expect(forecast?.location).toBe('Berga, Cataluña, España');
+    expect(fetch.mock.calls[1][0].searchParams.get('latitude')).toBe('42.1');
+  });
+
   it('aligns the values with their local timestamps and keeps zero measurements', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(Response.json({ results: [place] }))
       .mockResolvedValueOnce(Response.json({ timezone: 'Europe/Madrid', hourly })));

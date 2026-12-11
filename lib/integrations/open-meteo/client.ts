@@ -65,16 +65,22 @@ async function read<T>(url: URL, signal: AbortSignal): Promise<T> {
   return response.json() as Promise<T>;
 }
 
+function normalizePlaceName(value: string): string {
+  return value.trim().normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+}
+
 async function resolveLocation(location: string, signal: AbortSignal): Promise<Place | null> {
   const search = new URL('https://geocoding-api.open-meteo.com/v1/search');
   search.search = new URLSearchParams({
     name: location,
-    count: '1',
+    count: '10',
     language: 'es',
     format: 'json',
   }).toString();
-  const places = await read<LocationResponse>(search, signal);
-  const place = places.results?.[0];
+  const { results } = await read<LocationResponse>(search, signal);
+  const name = normalizePlaceName(location.split(',')[0]);
+  const place = results?.find(candidate => typeof candidate.name === 'string' && normalizePlaceName(candidate.name) === name)
+    ?? results?.[0];
   if (!place) return null;
   if (!place.name || !Number.isFinite(place.latitude) || !Number.isFinite(place.longitude)) {
     throw new Error('Invalid weather location');
