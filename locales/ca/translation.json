@@ -1312,9 +1312,8 @@
     "weather": {
       "tool": {
         "count": "{count, plural, one {# eina utilitzada} other {# eines utilitzades}}",
-        "summary": "{status} · {duration, number} ms",
-        "succeeded": "Completada",
-        "failed": "Error",
+        "duration": "{duration, number} ms",
+        "failedDuration": "Error · {duration, number} ms",
         "input": "Entrada",
         "result": "Resultat",
         "errors": {

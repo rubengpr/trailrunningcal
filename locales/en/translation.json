@@ -1119,9 +1119,8 @@
     "weather": {
       "tool": {
         "count": "{count, plural, one {# tool used} other {# tools used}}",
-        "summary": "{status} · {duration, number} ms",
-        "succeeded": "Succeeded",
-        "failed": "Failed",
+        "duration": "{duration, number} ms",
+        "failedDuration": "Failed · {duration, number} ms",
         "input": "Input",
         "result": "Result",
         "errors": {

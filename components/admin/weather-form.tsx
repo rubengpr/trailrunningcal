@@ -116,8 +116,8 @@ export default function WeatherForm({ userId }: { userId: string }) {
                           <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-1 rounded px-1 hover:text-gray-900 [&::-webkit-details-marker]:hidden">
                             <ChevronDown aria-hidden="true" className="size-4 shrink-0 -rotate-90 group-open/tool:rotate-0" />
                             <code>{name}</code>
-                            <span className="ml-auto text-right text-xs text-gray-500">
-                              {t('tool.summary', { duration: durationMs, status: t('error' in result ? 'tool.failed' : 'tool.succeeded') })}
+                            <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-gray-600 tabular-nums">
+                              {t('error' in result ? 'tool.failedDuration' : 'tool.duration', { duration: durationMs })}
                             </span>
                           </summary>
                           <dl className="mt-2 grid gap-2">
