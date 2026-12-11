@@ -100,6 +100,9 @@ export default function WeatherForm({ userId }: { userId: string }) {
               <p className="max-w-[85%] self-end whitespace-pre-wrap wrap-break-word rounded-2xl rounded-br-sm bg-gray-100 px-4 py-2 text-gray-900">
                 {exchange.question}
               </p>
+              {exchange.answer ? (
+                <p className="whitespace-pre-wrap wrap-break-word leading-7 text-gray-800">{exchange.answer}</p>
+              ) : null}
               {exchange.toolCalls?.map(({ name, input, result, durationMs }, toolIndex) => (
                 <details key={toolIndex} className="group min-w-0 rounded-xl border border-gray-200 text-sm text-gray-700">
                   <summary className="flex cursor-pointer list-none items-center gap-2 rounded-xl px-3 py-2 hover:bg-gray-50 [&::-webkit-details-marker]:hidden">
@@ -123,9 +126,6 @@ export default function WeatherForm({ userId }: { userId: string }) {
                   </dl>
                 </details>
               ))}
-              {exchange.answer ? (
-                <p className="whitespace-pre-wrap wrap-break-word leading-7 text-gray-800">{exchange.answer}</p>
-              ) : null}
               {exchange.failed ? (
                 <ErrorMessage message={t('requestFailed')} showRetry={false} variant="compact" />
               ) : null}
