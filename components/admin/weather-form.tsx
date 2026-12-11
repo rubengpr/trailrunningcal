@@ -103,29 +103,41 @@ export default function WeatherForm({ userId }: { userId: string }) {
               {exchange.answer ? (
                 <p className="whitespace-pre-wrap wrap-break-word leading-7 text-gray-800">{exchange.answer}</p>
               ) : null}
-              {exchange.toolCalls?.map(({ name, input, result, durationMs }, toolIndex) => (
-                <details key={toolIndex} className="group min-w-0 rounded-xl border border-gray-200 text-sm text-gray-700">
-                  <summary className="flex cursor-pointer list-none items-center gap-2 rounded-xl px-3 py-2 hover:bg-gray-50 [&::-webkit-details-marker]:hidden">
-                    <ChevronDown aria-hidden="true" className="size-4 shrink-0 -rotate-90 group-open:rotate-0" />
-                    <code>{name}</code>
-                    <span className="ml-auto text-right text-xs text-gray-500">
-                      {t('tool.summary', { duration: durationMs, status: t('error' in result ? 'tool.failed' : 'tool.succeeded') })}
-                    </span>
+              {exchange.toolCalls?.length ? (
+                <details className="group/tool-count min-w-0 text-sm text-gray-700">
+                  <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded px-1 py-1 text-gray-600 hover:text-gray-900 [&::-webkit-details-marker]:hidden">
+                    <ChevronDown aria-hidden="true" className="size-4 shrink-0 -rotate-90 group-open/tool-count:rotate-0" />
+                    {t('tool.count', { count: exchange.toolCalls.length })}
                   </summary>
-                  <dl className="grid gap-2 border-t border-gray-200 p-3">
-                    <dt className="font-medium">{t('tool.input')}</dt>
-                    <dd><pre className="whitespace-pre-wrap wrap-break-word rounded-lg bg-gray-50 p-2 text-xs">{JSON.stringify(input, null, 2)}</pre></dd>
-                    <dt className="font-medium">{t('tool.result')}</dt>
-                    <dd>
-                      {'error' in result ? (
-                        <p>{t(`tool.errors.${result.error}`)}</p>
-                      ) : (
-                        <pre className="whitespace-pre-wrap wrap-break-word rounded-lg bg-gray-50 p-2 text-xs">{JSON.stringify(result, null, 2)}</pre>
-                      )}
-                    </dd>
-                  </dl>
+                  <ul className="mt-1 divide-y divide-gray-200 pl-6">
+                    {exchange.toolCalls.map(({ name, input, result, durationMs }, toolIndex) => (
+                      <li key={toolIndex} className="py-2">
+                        <details className="group/tool">
+                          <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-1 rounded px-1 hover:text-gray-900 [&::-webkit-details-marker]:hidden">
+                            <ChevronDown aria-hidden="true" className="size-4 shrink-0 -rotate-90 group-open/tool:rotate-0" />
+                            <code>{name}</code>
+                            <span className="ml-auto text-right text-xs text-gray-500">
+                              {t('tool.summary', { duration: durationMs, status: t('error' in result ? 'tool.failed' : 'tool.succeeded') })}
+                            </span>
+                          </summary>
+                          <dl className="mt-2 grid gap-2">
+                            <dt className="font-medium">{t('tool.input')}</dt>
+                            <dd><pre className="whitespace-pre-wrap wrap-break-word rounded-lg bg-gray-50 p-2 text-xs">{JSON.stringify(input, null, 2)}</pre></dd>
+                            <dt className="font-medium">{t('tool.result')}</dt>
+                            <dd>
+                              {'error' in result ? (
+                                <p>{t(`tool.errors.${result.error}`)}</p>
+                              ) : (
+                                <pre className="whitespace-pre-wrap wrap-break-word rounded-lg bg-gray-50 p-2 text-xs">{JSON.stringify(result, null, 2)}</pre>
+                              )}
+                            </dd>
+                          </dl>
+                        </details>
+                      </li>
+                    ))}
+                  </ul>
                 </details>
-              ))}
+              ) : null}
               {exchange.failed ? (
                 <ErrorMessage message={t('requestFailed')} showRetry={false} variant="compact" />
               ) : null}

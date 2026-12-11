@@ -1343,6 +1343,7 @@
   "admin": {
     "weather": {
       "tool": {
+        "count": "{count, plural, one {# herramienta usada} other {# herramientas usadas}}",
         "summary": "{status} · {duration, number} ms",
         "succeeded": "Completada",
         "failed": "Error",
