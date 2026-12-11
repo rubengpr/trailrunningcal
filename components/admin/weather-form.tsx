@@ -94,14 +94,14 @@ export default function WeatherForm({ userId }: { userId: string }) {
     <div className="flex min-h-0 flex-1 flex-col gap-6">
       <h1 className="shrink-0 text-2xl font-semibold tracking-tight">{t('title')}</h1>
       <div ref={transcript} className="flex min-h-0 flex-1 flex-col md:-me-4 md:overflow-y-auto md:pe-4 md:[scrollbar-width:thin]">
-        <ol role="log" aria-live="polite" className="mt-auto space-y-5">
+        <ol role="log" aria-live="polite" className="mt-auto space-y-5 text-sm/6">
           {exchanges.map((exchange, index) => (
             <li key={index} className="flex flex-col gap-3">
               <p className="max-w-[85%] self-end whitespace-pre-wrap wrap-break-word rounded-2xl rounded-br-sm bg-gray-100 px-4 py-2 text-gray-900">
                 {exchange.question}
               </p>
               {exchange.answer ? (
-                <p className="whitespace-pre-wrap wrap-break-word leading-7 text-gray-800">{exchange.answer}</p>
+                <p className="whitespace-pre-wrap wrap-break-word text-gray-800">{exchange.answer}</p>
               ) : null}
               {exchange.toolCalls?.length ? (
                 <details className="group/tool-count min-w-0 text-sm text-gray-700">
@@ -149,7 +149,7 @@ export default function WeatherForm({ userId }: { userId: string }) {
         {required ? <ErrorMessage message={t('required')} showRetry={false} variant="compact" /> : null}
         <label htmlFor="weather-question" className="sr-only">{t('question')}</label>
         <div className="flex items-end gap-1 rounded-3xl border border-gray-300 bg-gray-50 p-1">
-          <div className="relative min-w-0 flex-1 text-base leading-6">
+          <div className="relative min-w-0 flex-1 text-base/6 md:text-sm/6">
             {/* Mirror the wrapping, including a final empty line, to size the textarea. */}
             <div aria-hidden="true" className="invisible max-h-48 min-h-9 overflow-hidden whitespace-pre-wrap wrap-break-word px-3 py-1.5 md:min-h-8 md:py-1">
               {question}{' '}
@@ -166,7 +166,7 @@ export default function WeatherForm({ userId }: { userId: string }) {
                 event.preventDefault();
                 if (!event.repeat) event.currentTarget.form?.requestSubmit();
               }}
-              className="absolute inset-0 block h-full w-full resize-none overflow-y-auto wrap-break-word rounded-3xl bg-transparent px-3 py-1.5 text-base leading-6 outline-none placeholder:text-gray-500 md:py-1"
+              className="absolute inset-0 block h-full w-full resize-none overflow-y-auto wrap-break-word rounded-3xl bg-transparent px-3 py-1.5 text-base/6 outline-none placeholder:text-gray-500 md:py-1 md:text-sm/6"
             />
           </div>
           <Button
