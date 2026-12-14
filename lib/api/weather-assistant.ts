@@ -1,12 +1,18 @@
-import type { WeatherAnswer, WeatherQuestion } from '@/types/weather.types';
+import type { SendWeatherMessageInput, WeatherMessageResult } from '@/types/conversation.types';
 
-export async function askWeather(input: WeatherQuestion): Promise<WeatherAnswer> {
+export class WeatherRequestError extends Error {
+  constructor(public readonly status: number) {
+    super('Weather request failed');
+  }
+}
+
+export async function sendWeatherMessage(input: SendWeatherMessageInput): Promise<WeatherMessageResult> {
   const response = await fetch('/api/weather-assistant', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input),
   });
-  if (!response.ok) throw new Error('Weather request failed');
-  const body = await response.json();
-  return body.data as WeatherAnswer;
+  if (!response.ok) throw new WeatherRequestError(response.status);
+  const body: { success: true; data: WeatherMessageResult } = await response.json();
+  return body.data;
 }

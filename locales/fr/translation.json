@@ -1117,15 +1117,24 @@
   },
   "admin": {
     "weather": {
+      "newChat": "Nouveau chat",
+      "chatHistory": "Historique des chats",
+      "untitledChat": "Sans titre",
+      "noChats": "Créez un chat pour poser votre première question.",
+      "createChatFailed": "Le chat n’a pas pu être créé.",
+      "chatBusy": "Attendez la fin de la consultation en cours.",
       "tool": {
-        "summary": "{status} · {duration, number} ms",
-        "succeeded": "Terminée",
-        "failed": "Échec",
+        "count": "{count, plural, one {# outil utilisé} other {# outils utilisés}}",
+        "duration": "{duration, number} ms",
+        "failedDuration": "Échec · {duration, number} ms",
         "input": "Entrée",
         "result": "Résultat",
         "errors": {
           "invalid_location_argument": "Le lieu est invalide.",
           "location_not_found": "Le lieu est introuvable.",
+          "invalid_hourly_window": "La plage horaire demandée est invalide.",
+          "invalid_forecast_dates": "Les dates de prévision ne sont pas valides.",
+          "forecast_dates_unavailable": "Les dates demandées sont hors de la période de prévision de sept jours.",
           "weather_unavailable": "La météo n’a pas pu être consultée."
         }
       },

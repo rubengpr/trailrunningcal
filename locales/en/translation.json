@@ -1117,15 +1117,24 @@
   },
   "admin": {
     "weather": {
+      "newChat": "New chat",
+      "chatHistory": "Chat history",
+      "untitledChat": "Untitled",
+      "noChats": "Start a chat to ask your first question.",
+      "createChatFailed": "The chat could not be created.",
+      "chatBusy": "Wait for the current request to finish.",
       "tool": {
-        "summary": "{status} · {duration, number} ms",
-        "succeeded": "Succeeded",
-        "failed": "Failed",
+        "count": "{count, plural, one {# tool used} other {# tools used}}",
+        "duration": "{duration, number} ms",
+        "failedDuration": "Failed · {duration, number} ms",
         "input": "Input",
         "result": "Result",
         "errors": {
           "invalid_location_argument": "The location is invalid.",
           "location_not_found": "The location was not found.",
+          "invalid_hourly_window": "The requested time window is invalid.",
+          "invalid_forecast_dates": "The forecast dates are invalid.",
+          "forecast_dates_unavailable": "The requested dates are outside the seven-day forecast.",
           "weather_unavailable": "The weather could not be retrieved."
         }
       },

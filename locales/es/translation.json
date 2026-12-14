@@ -1342,15 +1342,24 @@
   },
   "admin": {
     "weather": {
+      "newChat": "Nuevo chat",
+      "chatHistory": "Historial de chats",
+      "untitledChat": "Sin título",
+      "noChats": "Crea un chat para hacer tu primera consulta.",
+      "createChatFailed": "No se ha podido crear el chat.",
+      "chatBusy": "Espera a que termine la consulta en curso.",
       "tool": {
-        "summary": "{status} · {duration, number} ms",
-        "succeeded": "Completada",
-        "failed": "Error",
+        "count": "{count, plural, one {# herramienta usada} other {# herramientas usadas}}",
+        "duration": "{duration, number} ms",
+        "failedDuration": "Error · {duration, number} ms",
         "input": "Entrada",
         "result": "Resultado",
         "errors": {
           "invalid_location_argument": "La ubicación no es válida.",
           "location_not_found": "No se encontró la ubicación.",
+          "invalid_hourly_window": "La franja horaria solicitada no es válida.",
+          "invalid_forecast_dates": "Las fechas del pronóstico no son válidas.",
+          "forecast_dates_unavailable": "Las fechas solicitadas quedan fuera del pronóstico de siete días.",
           "weather_unavailable": "No se pudo consultar el tiempo."
         }
       },

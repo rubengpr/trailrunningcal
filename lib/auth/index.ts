@@ -24,9 +24,10 @@ export async function requireAuth(): Promise<{ user: AuthUser; isAdmin: boolean 
   return { user, isAdmin: isAdminEmail(user.email) };
 }
 
-export async function requireAdmin(): Promise<void> {
-  const { isAdmin } = await requireAuth();
+export async function requireAdmin(): Promise<AuthUser> {
+  const { user, isAdmin } = await requireAuth();
   if (!isAdmin) {
     throw new ForbiddenError();
   }
+  return user;
 }

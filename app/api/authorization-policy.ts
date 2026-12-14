@@ -13,6 +13,7 @@ export type ApiAuthorization =
 
 export const API_AUTHORIZATION_POLICY = {
   'POST /api/weather-assistant': 'admin',
+  'POST /api/conversations': 'admin',
   'GET /api/brands/report': 'public',
   'GET /api/cron/event-updates': 'cron',
   'POST /api/event-locations': 'public',

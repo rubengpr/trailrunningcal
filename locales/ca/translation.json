@@ -1310,15 +1310,24 @@
   },
   "admin": {
     "weather": {
+      "newChat": "Nou xat",
+      "chatHistory": "Historial de xats",
+      "untitledChat": "Sense títol",
+      "noChats": "Crea un xat per fer la primera consulta.",
+      "createChatFailed": "No s’ha pogut crear el xat.",
+      "chatBusy": "Espera que acabi la consulta en curs.",
       "tool": {
-        "summary": "{status} · {duration, number} ms",
-        "succeeded": "Completada",
-        "failed": "Error",
+        "count": "{count, plural, one {# eina utilitzada} other {# eines utilitzades}}",
+        "duration": "{duration, number} ms",
+        "failedDuration": "Error · {duration, number} ms",
         "input": "Entrada",
         "result": "Resultat",
         "errors": {
           "invalid_location_argument": "La ubicació no és vàlida.",
           "location_not_found": "No s’ha trobat la ubicació.",
+          "invalid_hourly_window": "La franja horària sol·licitada no és vàlida.",
+          "invalid_forecast_dates": "Les dates de la previsió no són vàlides.",
+          "forecast_dates_unavailable": "Les dates sol·licitades queden fora de la previsió de set dies.",
           "weather_unavailable": "No s’ha pogut consultar el temps."
         }
       },
