@@ -54,6 +54,6 @@ describe('authorization guards', () => {
     });
     const { requireAdmin } = await import('@/lib/auth');
 
-    await expect(requireAdmin()).resolves.toBeUndefined();
+    await expect(requireAdmin()).resolves.toMatchObject({ id: 'admin-1' });
   });
 });

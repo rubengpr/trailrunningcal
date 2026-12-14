@@ -1310,6 +1310,12 @@
   },
   "admin": {
     "weather": {
+      "newChat": "Nou xat",
+      "chatHistory": "Historial de xats",
+      "untitledChat": "Sense títol",
+      "noChats": "Crea un xat per fer la primera consulta.",
+      "createChatFailed": "No s’ha pogut crear el xat.",
+      "chatBusy": "Espera que acabi la consulta en curs.",
       "tool": {
         "count": "{count, plural, one {# eina utilitzada} other {# eines utilitzades}}",
         "duration": "{duration, number} ms",

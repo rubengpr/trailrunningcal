@@ -1342,6 +1342,12 @@
   },
   "admin": {
     "weather": {
+      "newChat": "Nuevo chat",
+      "chatHistory": "Historial de chats",
+      "untitledChat": "Sin título",
+      "noChats": "Crea un chat para hacer tu primera consulta.",
+      "createChatFailed": "No se ha podido crear el chat.",
+      "chatBusy": "Espera a que termine la consulta en curso.",
       "tool": {
         "count": "{count, plural, one {# herramienta usada} other {# herramientas usadas}}",
         "duration": "{duration, number} ms",

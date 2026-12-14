@@ -1,14 +1,11 @@
 # Admin weather assistant
 
-Open `/es/admin/weather` from the admin sidebar. Access to both the page and
-`POST /api/weather-assistant` requires the existing `ADMIN_EMAILS` allowlist.
-The current local configuration has one administrator. No anonymous access or
-agent bearer-token access is accepted.
+Open `/es/admin/weather` from the admin sidebar. The page and the conversation
+and weather endpoints require the existing `ADMIN_EMAILS` allowlist.
 
-The chat keeps its transcript in session storage. Follow-up questions can use
-up to four previous user questions. For example, “¿Y mañana?” can reuse the
-town from the preceding question. The tool inspector below each answer shows
-which weather tools ran for that turn.
+Chats belong to the authenticated user. Open an existing chat from the history
+or create one with **Nuevo chat**. The first question becomes the title. The
+transcript and each answer’s tool details are stored in the database.
 
 ## Configuration
 
@@ -20,22 +17,18 @@ which weather tools ran for that turn.
 
 ## Request flow
 
-1. `components/admin/weather-form.tsx` sends `{ question, locale, history }` through
-   `lib/api/weather-assistant.ts`.
-2. The route authenticates the admin and validates the question, locale and optional history.
-3. `lib/services/weather-assistant.ts` calls Responses API with instructions,
-   the active question, its separate chronological history and the `get_weather`,
-   `get_forecast` and `get_hourly_forecast` tools.
-4. The tools geocode a location name. `get_weather` fetches current conditions.
-   `get_forecast` selects the requested dates from seven daily forecasts starting
-   on the current local date. Relative days use the forecast location’s timezone.
-   `get_hourly_forecast` requests a local time window and returns hourly temperature,
-   wind, gusts and precipitation measurements.
-5. The service sends `function_call_output` with the original `call_id` and
-   uses `previous_response_id` to continue the same chain. Instructions and
-   tools are supplied on every model request.
-6. A completed response with no pending function calls and nonempty text is
-   returned as `{ success: true, data: { answer, usedWeather, toolCalls } }`.
+1. `POST /api/conversations` creates a conversation for the authenticated admin.
+2. The chat sends `{ conversationId, messageId, question, locale }` to
+   `POST /api/weather-assistant`. The service reserves the question before calling
+   the model. It builds context from the four previous user messages in that chat.
+3. Responses API uses the `get_weather`, `get_forecast` and `get_hourly_forecast`
+   tools. The service passes each `function_call_output` with its original
+   `call_id` and uses `previous_response_id` inside the current turn.
+4. The database atomically saves the response and tool calls, completes the
+   question, and updates the conversation. The endpoint returns
+   `{ success: true, data: { messageId, status } }`. Repeating a message ID
+   returns the saved status. A different question in a busy chat returns `409`.
+   Pending requests expire after 90 seconds.
 
 The browser cannot supply a previous response ID or choose tools/models.
 There are at most three model requests and two weather lookups per submission,
@@ -46,8 +39,8 @@ incomplete responses and upstream model errors fail safely.
 The geocoder prefers an exact town name among the results, then uses the provider’s ranking. The resolved location is included in the answer.
 Add a country or region to distinguish towns with the same name. The assistant provides current conditions and daily forecasts using data from [Open-Meteo](https://open-meteo.com).
 
-OpenAI responses use `store: true` for the response chain; no IDs or weather
-results are persisted in the Trailrunningcal database.
+OpenAI responses use `store: true` for the response chain during one turn. The
+chat database stores the rendered conversation and normalized tool results.
 
 ## Observability
 
@@ -57,7 +50,7 @@ under `weather-assistant`, with a `weather-assistant` tag and feature/locale
 metadata. OpenAI calls include the model, messages and token usage. Each
 weather tool execution has a child tool span with its call ID, arguments,
 result, duration and error status, including errors returned as tool results.
-Each request supplies its own recent context from the tab.
+Each request uses recent context loaded from its own conversation.
 
 `next.config.ts` keeps `openai` external to the server bundle so startup
 instrumentation and route handlers share the same patched SDK instance.

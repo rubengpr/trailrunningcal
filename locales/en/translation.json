@@ -1117,6 +1117,12 @@
   },
   "admin": {
     "weather": {
+      "newChat": "New chat",
+      "chatHistory": "Chat history",
+      "untitledChat": "Untitled",
+      "noChats": "Start a chat to ask your first question.",
+      "createChatFailed": "The chat could not be created.",
+      "chatBusy": "Wait for the current request to finish.",
       "tool": {
         "count": "{count, plural, one {# tool used} other {# tools used}}",
         "duration": "{duration, number} ms",
