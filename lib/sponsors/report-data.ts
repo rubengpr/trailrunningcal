@@ -1,5 +1,8 @@
+import { REPORT_START_DATE, selectReportDays } from '@/lib/sponsors/report-period';
+import type { ReportingPeriod } from '@/types/sponsor-dashboard.types';
+
 export type SponsorCampaign = 'banner' | 'sticky';
-export type SponsorReportingPeriod = 'last30Days' | 'lastMonth' | 'all';
+export type SponsorReportingPeriod = ReportingPeriod;
 
 export interface SponsorReportDay {
   date: string;
@@ -7,13 +10,11 @@ export interface SponsorReportDay {
   impressions: number;
 }
 
-const ALL_VIEW_START = '2026-01-01';
-
 function buildHistoricalDays(): SponsorReportDay[] {
   const days: SponsorReportDay[] = [];
   const end = new Date('2026-08-07T12:00:00Z');
 
-  for (let current = new Date(`${ALL_VIEW_START}T12:00:00Z`), index = 0; current <= end; index += 1) {
+  for (let current = new Date(`${REPORT_START_DATE}T12:00:00Z`), index = 0; current <= end; index += 1) {
     const isWeekend = current.getUTCDay() === 0 || current.getUTCDay() === 6;
     const impressions = Math.round((150 + (index % 11) * 14 + Math.floor(index / 31) * 20) * (isWeekend ? 1.18 : 1));
     days.push({
@@ -57,13 +58,7 @@ export const sponsorReportData: Record<SponsorCampaign, SponsorReportDay[]> = {
 };
 
 export function getReportDays(campaign: SponsorCampaign, period: SponsorReportingPeriod) {
-  const days = sponsorReportData[campaign];
-  if (period === 'last30Days') return days.slice(-30);
-  if (period === 'all') return days.filter(({ date }) => date >= ALL_VIEW_START);
-
-  const latest = new Date(`${days.at(-1)?.date}T12:00:00Z`);
-  const prefix = `${latest.getUTCFullYear()}-${String(latest.getUTCMonth()).padStart(2, '0')}`;
-  return days.filter(({ date }) => date.startsWith(prefix));
+  return selectReportDays(sponsorReportData[campaign], period);
 }
 
 export function getReportTotals(days: SponsorReportDay[]) {

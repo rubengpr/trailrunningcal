@@ -8,6 +8,7 @@ import {
 import { ValidationError } from '@/lib/errors';
 import type {
   EventRaceRow,
+  EventDetailRows,
   EventRaceWithEventIdRow,
   EventRow,
   EventWithRacesRow,
@@ -709,6 +710,10 @@ export const getEventBySlug = cache(async function getEventBySlug(
     trackedRaceIds,
   };
 });
+
+export function toEventDetail({ event, races }: EventDetailRows): TrailEventDetail {
+  return buildEventDetail(toTrailEvent(event), races.map(toTrailEventRace));
+}
 
 export async function getEventByIdForAdmin(
   eventId: string,

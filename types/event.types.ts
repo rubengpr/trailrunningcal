@@ -130,6 +130,16 @@ export type EventRaceWithEventIdRow = EventRaceRow & {
   event_id: string;
 };
 
+export interface EventDetailRows {
+  event: EventRow;
+  races: EventRaceRow[];
+}
+
+export interface EventMutationRows {
+  before: EventDetailRows;
+  after: EventDetailRows;
+}
+
 export type EventWithRacesRow = EventRow & {
   races: EventRaceWithEventIdRow[];
 };

@@ -2,7 +2,7 @@ import { OPENROUTER_SCRAPE_MODEL_IDS } from '@/lib/integrations/openrouter/scrap
 import type { OpenRouterScrapeModelId } from '@/lib/integrations/openrouter/scrape-models';
 import { extractFromMarkdown } from '@/lib/integrations/openrouter/service';
 import { processCrawlSiteExtract } from '@/lib/services/event-import';
-import { getEventByIdForAdmin } from '@/lib/db/events';
+import { getEventByIdForAdmin, toEventDetail } from '@/lib/db/events';
 import {
   acceptEventDraft as acceptDraftInDb,
   createEventDraft,
@@ -144,7 +144,7 @@ export async function rejectEventDraft(
 export async function acceptEventDraft(
   draftId: string,
 ): Promise<{
-  previousDetail: TrailEventDetail | null;
+  previousDetail: TrailEventDetail;
   updatedDetail: TrailEventDetail;
 }> {
   const draft = await getPendingDraftById(draftId);
@@ -161,16 +161,9 @@ export async function acceptEventDraft(
     throw new ValidationError('Invalid race date', 422);
   }
 
-  const previousDetail = await getEventByIdForAdmin(draft.eventId);
-  const acceptedEventId = await acceptDraftInDb(draftId);
-  const updatedDetail = await getEventByIdForAdmin(acceptedEventId);
-
-  if (!updatedDetail) {
-    throw new ValidationError('Event not found', 404);
-  }
-
+  const { before, after } = await acceptDraftInDb(draftId, draft.updatedAt);
   return {
-    previousDetail,
-    updatedDetail,
+    previousDetail: toEventDetail(before),
+    updatedDetail: toEventDetail(after),
   };
 }

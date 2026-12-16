@@ -1,5 +1,6 @@
 import { createAdminClient, createClient } from '@/lib/supabase/server';
 import { ValidationError } from '@/lib/errors';
+import type { EventMutationRows } from '@/types/event.types';
 import type {
   EventRaceWriteInput,
   EventWriteInput,
@@ -49,14 +50,17 @@ export async function insertEvent(input: EventWriteInput): Promise<string> {
   return data as string;
 }
 
-export async function updateEvent(
+export async function saveAdminEvent(
   eventId: string,
   input: EventWriteInput,
-): Promise<string> {
-  const { data, error } = await createAdminClient().rpc(
-    'update_event_with_results',
-    { p_event_id: eventId, ...toEventPayload(input) },
-  );
+  options: { insertRaces: boolean; requestId?: string },
+): Promise<EventMutationRows> {
+  const { data, error } = await createAdminClient().rpc('save_admin_event', {
+    p_event_id: eventId,
+    ...toEventPayload(input),
+    p_insert_races: options.insertRaces,
+    ...(options.requestId ? { p_request_id: options.requestId } : {}),
+  });
 
   if (error || !data) {
     if (error?.code === 'P0002') {
@@ -65,11 +69,14 @@ export async function updateEvent(
     if (error?.code === 'P0003') {
       throw new ValidationError('Race does not belong to event', 400);
     }
-    console.error('Update event with races transaction error:', error);
-    throw new Error('Failed to update event');
+    if (error?.code === 'P0005') {
+      throw new ValidationError('Edition request was already used', 409);
+    }
+    console.error('Admin event transaction error:', error);
+    throw new Error('Failed to save event');
   }
 
-  return data as string;
+  return data as EventMutationRows;
 }
 
 export async function updateOrganizerEvent(
@@ -98,26 +105,6 @@ export async function updateOrganizerEvent(
     }
     console.error('Update organizer event with races transaction error:', error);
     throw new Error('Failed to update event');
-  }
-
-  return data as string;
-}
-
-export async function insertEventEdition(
-  eventId: string,
-  input: EventWriteInput,
-): Promise<string> {
-  const { data, error } = await createAdminClient().rpc(
-    'create_event_edition_with_results',
-    { p_event_id: eventId, ...toEventPayload(input) },
-  );
-
-  if (error || !data) {
-    if (error?.code === 'P0002') {
-      throw new ValidationError('Event not found', 404);
-    }
-    console.error('Create event edition transaction error:', error);
-    throw new Error('Failed to create event edition');
   }
 
   return data as string;

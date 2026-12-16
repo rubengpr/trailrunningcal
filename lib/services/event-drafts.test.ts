@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   processCrawlSiteExtract: vi.fn(),
   extractFromMarkdown: vi.fn(),
   getEventByIdForAdmin: vi.fn(),
+  toEventDetail: vi.fn(),
   getPendingDraftByEventId: vi.fn(),
   getPendingDraftById: vi.fn(),
   createEventDraft: vi.fn(),
@@ -33,6 +34,7 @@ vi.mock('@/lib/integrations/openrouter/service', () => ({
 
 vi.mock('@/lib/db/events', () => ({
   getEventByIdForAdmin: mocks.getEventByIdForAdmin,
+  toEventDetail: mocks.toEventDetail,
 }));
 
 vi.mock('@/lib/db/event-drafts', () => ({
@@ -449,18 +451,17 @@ describe('acceptEventDraft', () => {
       allRaceCount: 1,
     };
     mocks.getPendingDraftById.mockResolvedValue(pendingDraft);
-    mocks.getEventByIdForAdmin
-      .mockResolvedValueOnce(previousDetail)
-      .mockResolvedValueOnce(updatedDetail);
-    mocks.acceptEventDraft.mockResolvedValue(EVENT_ID);
+    mocks.toEventDetail
+      .mockReturnValueOnce(previousDetail)
+      .mockReturnValueOnce(updatedDetail);
+    mocks.acceptEventDraft.mockResolvedValue({ before: 'before', after: 'after' });
 
     await expect(acceptEventDraft(DRAFT_ID)).resolves.toEqual({
       previousDetail,
       updatedDetail,
     });
-    expect(mocks.acceptEventDraft).toHaveBeenCalledWith(DRAFT_ID);
-    expect(mocks.getEventByIdForAdmin).toHaveBeenNthCalledWith(1, EVENT_ID);
-    expect(mocks.getEventByIdForAdmin).toHaveBeenNthCalledWith(2, EVENT_ID);
+    expect(mocks.acceptEventDraft).toHaveBeenCalledWith(DRAFT_ID, pendingDraft.updatedAt);
+    expect(mocks.getEventByIdForAdmin).not.toHaveBeenCalled();
   });
 
   it('rejects a missing pending draft before changing the database', async () => {
@@ -502,17 +503,4 @@ describe('acceptEventDraft', () => {
     expect(mocks.acceptEventDraft).not.toHaveBeenCalled();
   });
 
-  it('rejects when the accepted event cannot be reloaded', async () => {
-    mocks.getPendingDraftById.mockResolvedValue(
-      draft({ event: extractedEvent(), races: [extractedRace()] }),
-    );
-    mocks.getEventByIdForAdmin
-      .mockResolvedValueOnce(eventDetail())
-      .mockResolvedValueOnce(null);
-    mocks.acceptEventDraft.mockResolvedValue(EVENT_ID);
-
-    await expect(acceptEventDraft(DRAFT_ID)).rejects.toMatchObject({
-      status: 404,
-    });
-  });
 });

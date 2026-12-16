@@ -12,85 +12,30 @@ import { useTranslations } from 'next-intl';
 import type { Locale } from '@/i18n';
 import { ImagePreviewModal } from '@/components/ui/image-preview-modal';
 import { SponsorPerformanceChart } from '@/components/sponsors/sponsor-performance-chart';
-import type { ReportingPeriod, SponsorDashboardData, SponsorDashboardDay } from '@/types/sponsor-dashboard.types';
+import type { ReportingPeriod, SponsorDashboardData } from '@/types/sponsor-dashboard.types';
 import { DashboardSelect } from '@/components/sponsors/dashboard-select';
 import { DistributionChart } from '@/components/sponsors/distribution-chart';
 import { downloadSponsorReport } from '@/lib/api/sponsor-report';
-
-const ALL_VIEW_START = '2026-01-01';
+import { sponsorReportData } from '@/lib/sponsors/report-data';
+import { selectReportDays } from '@/lib/sponsors/report-period';
 
 type Campaign = 'banner' | 'sticky';
 type AudienceView = 'country' | 'region';
 type BreakdownView = 'audience' | 'device';
 
-function buildHistoricalDays(): SponsorDashboardDay[] {
-  const start = new Date(`${ALL_VIEW_START}T12:00:00Z`);
-  const end = new Date('2026-08-07T12:00:00Z');
-  const days: SponsorDashboardDay[] = [];
-
-  for (let current = start, index = 0; current <= end; index += 1) {
-    const isWeekend = current.getUTCDay() === 0 || current.getUTCDay() === 6;
-    const impressions = Math.round(
-      (150 + (index % 11) * 14 + Math.floor(index / 31) * 20) * (isWeekend ? 1.18 : 1),
-    );
-    days.push({
-      date: current.toISOString().slice(0, 10),
-      impressions,
-      clicks: Math.max(1, Math.round(impressions * (0.0105 + (index % 3) * 0.0008))),
-      uniqueUsers: Math.round(impressions * (0.63 + (index % 5) * 0.025)),
-    });
-    current = new Date(current.getTime() + 86_400_000);
-  }
-
-  return days;
-}
-
 const bannerCampaignData: SponsorDashboardData = {
-  dailyImpressions: [
-    ...buildHistoricalDays(),
-    { date: '2026-08-08', impressions: 543, clicks: 7 },
-    { date: '2026-08-09', impressions: 512, clicks: 6 },
-    { date: '2026-08-10', impressions: 359, clicks: 4 },
-    { date: '2026-08-11', impressions: 341, clicks: 4 },
-    { date: '2026-08-12', impressions: 354, clicks: 4 },
-    { date: '2026-08-13', impressions: 376, clicks: 5 },
-    { date: '2026-08-14', impressions: 455, clicks: 5 },
-    { date: '2026-08-15', impressions: 604, clicks: 7 },
-    { date: '2026-08-16', impressions: 560, clicks: 7 },
-    { date: '2026-08-17', impressions: 368, clicks: 4 },
-    { date: '2026-08-18', impressions: 350, clicks: 4 },
-    { date: '2026-08-19', impressions: 363, clicks: 4 },
-    { date: '2026-08-20', impressions: 389, clicks: 5 },
-    { date: '2026-08-21', impressions: 490, clicks: 6 },
-    { date: '2026-08-22', impressions: 643, clicks: 8 },
-    { date: '2026-08-23', impressions: 595, clicks: 7 },
-    { date: '2026-08-24', impressions: 398, clicks: 5 },
-    { date: '2026-08-25', impressions: 376, clicks: 5 },
-    { date: '2026-08-26', impressions: 389, clicks: 5 },
-    { date: '2026-08-27', impressions: 420, clicks: 5 },
-    { date: '2026-08-28', impressions: 534, clicks: 6 },
-    { date: '2026-08-29', impressions: 718, clicks: 9 },
-    { date: '2026-08-30', impressions: 665, clicks: 8 },
-    { date: '2026-08-31', impressions: 420, clicks: 5 },
-    { date: '2026-09-01', impressions: 398, clicks: 5 },
-    { date: '2026-09-02', impressions: 411, clicks: 5 },
-    { date: '2026-09-03', impressions: 446, clicks: 5 },
-    { date: '2026-09-04', impressions: 573, clicks: 7 },
-    { date: '2026-09-05', impressions: 779, clicks: 9 },
-    { date: '2026-09-06', impressions: 713, clicks: 9 },
-    { date: '2026-09-07', impressions: 455, clicks: 5 },
-  ].map((day, index) => ({
+  dailyImpressions: sponsorReportData.banner.map((day, index) => ({
     ...day,
     uniqueUsers: Math.round(day.impressions * (0.61 + (index % 5) * 0.025)),
   })),
 };
 
 const stickyCampaignData: SponsorDashboardData = {
-  dailyImpressions: bannerCampaignData.dailyImpressions.map((day, index) => ({
-    date: day.date,
-    impressions: Math.round(day.impressions * (0.38 + (index % 4) * 0.03)),
-    clicks: Math.max(1, Math.round(day.clicks * (0.45 + (index % 3) * 0.05))),
-    uniqueUsers: Math.max(1, Math.round(day.uniqueUsers * (0.48 + (index % 3) * 0.04))),
+  dailyImpressions: sponsorReportData.sticky.map((day, index) => ({
+    ...day,
+    uniqueUsers: Math.max(1, Math.round(
+      bannerCampaignData.dailyImpressions[index].uniqueUsers * (0.48 + (index % 3) * 0.04),
+    )),
   })),
 };
 
@@ -217,17 +162,6 @@ interface SponsorDashboardProps {
   locale: Locale;
 }
 
-function getDaysForPeriod(days: SponsorDashboardDay[], period: ReportingPeriod) {
-  if (period === 'last30Days') return days.slice(-30);
-  if (period === 'all') return days.filter(({ date }) => date >= ALL_VIEW_START);
-
-  const latest = new Date(`${days.at(-1)?.date}T12:00:00`);
-  const month = new Date(Date.UTC(latest.getUTCFullYear(), latest.getUTCMonth() - 1, 1));
-  const prefix = `${month.getUTCFullYear()}-${String(month.getUTCMonth() + 1).padStart(2, '0')}`;
-
-  return days.filter(({ date }) => date.startsWith(prefix));
-}
-
 export function SponsorDashboard({
   data = sponsorDashboardMockData,
   locale,
@@ -240,7 +174,7 @@ export function SponsorDashboard({
   const [audienceView, setAudienceView] = useState<AudienceView>('region');
   const [breakdownView, setBreakdownView] = useState<BreakdownView>('audience');
   const days = useMemo(
-    () => getDaysForPeriod(data[campaign].dailyImpressions, period),
+    () => selectReportDays(data[campaign].dailyImpressions, period),
     [campaign, data, period],
   );
   const impressions = days.reduce((total, day) => total + day.impressions, 0);

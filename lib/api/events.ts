@@ -196,10 +196,14 @@ export async function createEventEdition(
   eventId: string,
   event: TrailEventAgentEvent,
   races: EventRaceWriteInput[],
+  requestId = crypto.randomUUID(),
 ): Promise<TrailEventDetail> {
   const response = await fetch(`/api/events/${eventId}`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      'Idempotency-Key': requestId,
+    },
     body: JSON.stringify({ mode: 'insert-races', event, races }),
   });
 

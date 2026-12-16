@@ -1,18 +1,9 @@
 import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/auth';
-import { ValidationError } from '@/lib/errors';
-import {
-  revalidateEventMutation,
-} from '@/lib/cache/revalidation';
-import { getEventByIdForAdmin } from '@/lib/db/events';
 import { parseJsonBody, parseUuidParam } from '@/app/api/request-validation';
 import { handleRouteError } from '@/lib/utils/handle-error';
 import { parseEventPatchInput } from '@/app/api/events/validation';
-import {
-  createEventEdition,
-  removeAdminEvent,
-  updateEventWithRaces,
-} from '@/lib/services/events';
+import { removeAdminEvent, saveAdminEventWithRaces } from '@/lib/services/events';
 
 export async function PATCH(
   request: Request,
@@ -24,25 +15,15 @@ export async function PATCH(
     const { eventId } = await context.params;
     const parsedEventId = parseUuidParam(eventId, 'event id');
     const input = parseEventPatchInput(await parseJsonBody(request));
-    const previousDetail = await getEventByIdForAdmin(parsedEventId);
+    const insertRaces = input.mode === 'insert-races';
+    const key = insertRaces ? request.headers.get('idempotency-key') : null;
+    const requestId = key === null ? undefined : parseUuidParam(key, 'idempotency key');
+    const data = await saveAdminEventWithRaces(parsedEventId, input, {
+      insertRaces,
+      requestId,
+    });
 
-    if (!previousDetail) {
-      throw new ValidationError('Event not found', 404);
-    }
-
-    let updatedDetail = previousDetail;
-
-    if (input.mode === 'update-races') {
-      updatedDetail = await updateEventWithRaces(parsedEventId, input);
-    }
-
-    if (input.mode === 'insert-races') {
-      updatedDetail = await createEventEdition(parsedEventId, input);
-    }
-
-    revalidateEventMutation(previousDetail, updatedDetail, 'admin-event-update');
-
-    return NextResponse.json({ success: true, data: updatedDetail });
+    return NextResponse.json({ success: true, data });
   } catch (error) {
     return handleRouteError(error);
   }

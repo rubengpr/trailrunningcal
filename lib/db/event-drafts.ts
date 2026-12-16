@@ -1,5 +1,6 @@
 import { createAdminClient } from '@/lib/supabase/server';
 import { ValidationError } from '@/lib/errors';
+import type { EventMutationRows } from '@/types/event.types';
 import type {
   EventDraft,
   EventDraftData,
@@ -177,11 +178,13 @@ export async function rejectEventDraft(
 
 export async function acceptEventDraft(
   draftId: string,
-): Promise<string> {
+  updatedAt: string,
+): Promise<EventMutationRows> {
   const supabase = createAdminClient();
 
-  const { data, error } = await supabase.rpc('accept_event_draft', {
+  const { data, error } = await supabase.rpc('accept_event_draft_with_detail', {
     p_draft_id: draftId,
+    p_updated_at: updatedAt,
   });
 
   if (error || !data) {
@@ -193,9 +196,13 @@ export async function acceptEventDraft(
       throw new ValidationError('Event not found', 404);
     }
 
+    if (error?.code === 'P0005') {
+      throw new ValidationError('Draft changed during acceptance', 409);
+    }
+
     console.error('Event draft accept rpc error:', error);
     throw new Error('Failed to accept event draft');
   }
 
-  return data as string;
+  return data as EventMutationRows;
 }

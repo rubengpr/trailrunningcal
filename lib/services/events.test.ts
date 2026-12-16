@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   createClient: vi.fn(),
   getEventByIdForAdmin: vi.fn(),
   getEventByIdForOrganizer: vi.fn(),
+  toEventDetail: vi.fn(),
   deleteEventForAdmin: vi.fn(),
   revalidateEventMutation: vi.fn(),
   revalidatePublicListingPages: vi.fn(),
@@ -18,6 +19,7 @@ vi.mock('@/lib/supabase/server', () => ({
 vi.mock('@/lib/db/events', () => ({
   getEventByIdForAdmin: mocks.getEventByIdForAdmin,
   getEventByIdForOrganizer: mocks.getEventByIdForOrganizer,
+  toEventDetail: mocks.toEventDetail,
   deleteEventForAdmin: mocks.deleteEventForAdmin,
 }));
 vi.mock('@/lib/cache/revalidation', () => ({
@@ -26,10 +28,9 @@ vi.mock('@/lib/cache/revalidation', () => ({
 }));
 
 import {
-  createEventEdition,
   createEventWithRaces,
   removeAdminEvent,
-  updateEventWithRaces,
+  saveAdminEventWithRaces,
   updateOrganizerEventWithRaces,
 } from './events';
 
@@ -119,7 +120,7 @@ describe('event services race tiers', () => {
     vi.restoreAllMocks();
   });
 
-  it('persists results when creating an event or a new edition', async () => {
+  it('persists results for a new edition and invalidates using the transaction result', async () => {
     const inputWithResults = {
       ...input,
       races: [{
@@ -127,53 +128,54 @@ describe('event services race tiers', () => {
         resultsUrl: 'https://results.example.com/21k',
       }],
     };
-    const detail = { event: { id: EVENT_ID }, races: [] };
-    mocks.getEventByIdForAdmin.mockResolvedValue(detail);
+    const previous = { event: { id: EVENT_ID }, races: [] };
+    const updated = { event: { id: EVENT_ID }, races: [{ id: 'new-race' }] };
+    mocks.rpc.mockResolvedValue({ data: { before: 'before', after: 'after' }, error: null });
+    mocks.toEventDetail.mockReturnValueOnce(previous).mockReturnValueOnce(updated);
+    const requestId = 'c0d8c8d6-764e-4cb0-891b-8964c10a5741';
 
-    await createEventWithRaces(inputWithResults);
-    await expect(createEventEdition(EVENT_ID, inputWithResults)).resolves.toBe(detail);
+    await expect(saveAdminEventWithRaces(EVENT_ID, inputWithResults, {
+      insertRaces: true,
+      requestId,
+    })).resolves.toBe(updated);
 
-    expect(mocks.rpc).toHaveBeenNthCalledWith(1, 'create_event_with_results', {
-      p_event: {
-        name: 'Trail Event',
-        description: null,
-        website_url: 'https://example.com',
-      },
-      p_races: [{
-        ...expectedRacePayload,
-        results_url: 'https://results.example.com/21k',
-      }],
-    });
-    expect(mocks.rpc).toHaveBeenNthCalledWith(
-      2,
-      'create_event_edition_with_results',
+    expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith(
+      'save_admin_event',
       expect.objectContaining({
         p_event_id: EVENT_ID,
+        p_insert_races: true,
+        p_request_id: requestId,
         p_races: [{
           ...expectedRacePayload,
           results_url: 'https://results.example.com/21k',
         }],
       }),
     );
+    expect(mocks.getEventByIdForAdmin).not.toHaveBeenCalled();
+    expect(mocks.revalidateEventMutation).toHaveBeenCalledWith(
+      previous, updated, 'admin-event-update',
+    );
   });
 
   it('includes tiers and results when an admin updates an event', async () => {
     const detail = { event: { id: EVENT_ID }, races: [] };
-    mocks.getEventByIdForAdmin.mockResolvedValue(detail);
+    mocks.rpc.mockResolvedValue({ data: { before: 'before', after: 'after' }, error: null });
+    mocks.toEventDetail.mockReturnValue(detail);
 
     await expect(
-      updateEventWithRaces(EVENT_ID, {
+      saveAdminEventWithRaces(EVENT_ID, {
         ...input,
         races: [{
           ...input.races[0],
           id: 'race-1',
           resultsUrl: 'https://results.example.com/21k',
         }],
-      }),
+      }, { insertRaces: false }),
     ).resolves.toBe(detail);
 
-    expect(mocks.rpc).toHaveBeenCalledWith('update_event_with_results', {
+    expect(mocks.rpc).toHaveBeenCalledWith('save_admin_event', {
       p_event_id: EVENT_ID,
+      p_insert_races: false,
       p_event: {
         name: 'Trail Event',
         description: null,
@@ -222,15 +224,11 @@ describe('event services race tiers', () => {
   });
 
   it('omits results so older clients preserve the stored value', async () => {
-    const detail = { event: { id: EVENT_ID }, races: [] };
-    mocks.getEventByIdForAdmin.mockResolvedValue(detail);
+    mocks.rpc.mockResolvedValue({ data: { before: 'before', after: 'after' }, error: null });
+    await saveAdminEventWithRaces(EVENT_ID, input, { insertRaces: false });
 
-    await updateEventWithRaces(EVENT_ID, input);
-
-    expect(mocks.rpc).toHaveBeenCalledWith('update_event_with_results',
-      expect.objectContaining({
-        p_races: [expectedRacePayload],
-      }),
+    expect(mocks.rpc).toHaveBeenCalledWith('save_admin_event',
+      expect.objectContaining({ p_races: [expectedRacePayload] }),
     );
     expect(expectedRacePayload).not.toHaveProperty('results_url');
   });
