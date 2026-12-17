@@ -25,6 +25,7 @@ interface PreviewProps {
 
 const mocks = vi.hoisted(() => ({
   refreshEvent: vi.fn(),
+  cancelEvent: vi.fn(),
   updateEventDraft: vi.fn(),
   rejectEventDraft: vi.fn(),
   acceptEventDraft: vi.fn(),
@@ -58,6 +59,7 @@ vi.mock('react-hot-toast', () => ({
 }));
 vi.mock('@/lib/api/event-drafts', () => ({
   refreshEvent: mocks.refreshEvent,
+  cancelEvent: mocks.cancelEvent,
   updateEventDraft: mocks.updateEventDraft,
   rejectEventDraft: mocks.rejectEventDraft,
   acceptEventDraft: mocks.acceptEventDraft,
@@ -77,7 +79,10 @@ vi.mock('@/components/admin/event-races-edit-modal', () => ({
     return props.isOpen ? <div data-testid="event-edit-modal" /> : null;
   },
 }));
-vi.mock('@/components/ui/base-modal', () => ({ BaseModal: () => null }));
+vi.mock('@/components/ui/base-modal', () => ({
+  BaseModal: ({ isOpen, title, children }: { isOpen: boolean; title: string; children: ReactNode }) =>
+    isOpen ? <div role="dialog" aria-label={title}>{children}</div> : null,
+}));
 vi.mock('@/components/admin/event-import-preview', () => ({
   EventImportPreview: ({
     event,
@@ -182,6 +187,10 @@ function eventDetail(draft: EventDraft | null): AdminTrailEventDetail {
   };
 }
 
+function actionsButton(): HTMLButtonElement {
+  return screen.getByRole<HTMLButtonElement>('button', { name: 'columns.actions' });
+}
+
 function pendingReviewButton(): HTMLButtonElement {
   return screen
     .getAllByTitle('updateSuggestion.reviewPendingDraft')
@@ -218,16 +227,14 @@ afterEach(() => {
 });
 
 describe('AdminEventsContent event drafts', () => {
-  it('signals a pending draft, disables generation, and opens review', () => {
+  it('shows review as the only primary action and blocks cancellation with a pending draft', () => {
     renderContent([eventDetail(pendingDraft())]);
 
     expect(screen.getByTitle('updateSuggestion.pendingDraft')).toBeTruthy();
-    const draftButtons = screen.getAllByTitle(
-      'updateSuggestion.reviewPendingDraft',
-    );
-    expect(
-      draftButtons.some((element) => (element as HTMLButtonElement).disabled),
-    ).toBe(true);
+    expect(screen.queryByTitle('updateSuggestion.button')).toBeNull();
+    fireEvent.click(actionsButton());
+    expect(screen.getByRole<HTMLButtonElement>('menuitem', { name: 'action' }).disabled).toBe(true);
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
 
     fireEvent.click(pendingReviewButton());
 
@@ -245,8 +252,7 @@ describe('AdminEventsContent event drafts', () => {
     expect(screen.getByText('Trail Event')).toBeTruthy();
     expect(screen.queryByTestId('event-import-preview')).toBeNull();
     expect(generationButton().disabled).toBe(true);
-    expect((screen.getByTitle('edit.button') as HTMLButtonElement).disabled).toBe(true);
-    expect((screen.getByTitle('delete.button') as HTMLButtonElement).disabled).toBe(true);
+    expect(actionsButton().disabled).toBe(true);
     expect(mocks.routerRefresh).not.toHaveBeenCalled();
   });
 
@@ -255,11 +261,33 @@ describe('AdminEventsContent event drafts', () => {
     renderContent([{ ...eventDetail(null), status: 'cancelled' }], 'cancelled');
 
     expect(generationButton().disabled).toBe(false);
-    expect((screen.getByTitle('edit.button') as HTMLButtonElement).disabled).toBe(false);
-    expect((screen.getByTitle('delete.button') as HTMLButtonElement).disabled).toBe(false);
+    expect(actionsButton().disabled).toBe(false);
+    fireEvent.click(actionsButton());
+    expect(screen.queryByRole('menuitem', { name: 'action' })).toBeNull();
+    expect(screen.getByRole('menuitem', { name: 'edit.button' })).toBeTruthy();
+    expect(screen.getByRole('menuitem', { name: 'delete.button' })).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
     fireEvent.click(generationButton());
 
     expect(await screen.findByTestId('event-import-preview')).toBeTruthy();
+  });
+
+  it('confirms manual cancellation and updates the row without running extraction', async () => {
+    mocks.cancelEvent.mockResolvedValue(undefined);
+    renderContent([eventDetail(null)]);
+
+    fireEvent.click(actionsButton());
+    fireEvent.click(screen.getByRole('menuitem', { name: 'action' }));
+
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(mocks.cancelEvent).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'action' }));
+
+    expect(await screen.findByText('cancelled')).toBeTruthy();
+    expect(mocks.cancelEvent).toHaveBeenCalledWith(EVENT_ID);
+    expect(mocks.refreshEvent).not.toHaveBeenCalled();
+    expect(generationButton().disabled).toBe(true);
+    expect(actionsButton().disabled).toBe(true);
   });
 
   it('generates a draft and immediately opens it for review', async () => {
@@ -400,7 +428,8 @@ describe('AdminEventsContent editing', () => {
     detail.trackedRaceIds = ['race-1'];
     renderContent([detail]);
 
-    fireEvent.click(screen.getByTitle('edit.button'));
+    fireEvent.click(actionsButton());
+    fireEvent.click(screen.getByRole('menuitem', { name: 'edit.button' }));
 
     expect(screen.getByTestId('event-edit-modal')).toBeTruthy();
     expect(mocks.eventRacesEditModalProps).toHaveBeenLastCalledWith(

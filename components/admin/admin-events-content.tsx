@@ -21,6 +21,7 @@ import {
 import type { EventRaceWriteInput } from '@/lib/api/events';
 import {
   acceptEventDraft,
+  cancelEvent,
   refreshEvent,
   rejectEventDraft,
   updateEventDraft,
@@ -55,10 +56,14 @@ export function AdminEventsContent({ page, query }: AdminEventsContentProps) {
   const formT = useTranslations('adminEvents.form');
   const tabsT = useTranslations('admin.events.tabs');
   const refreshT = useTranslations('admin.events.refresh');
+  const cancellationT = useTranslations('admin.events.cancellation');
   const locale = useLocale();
   const router = useRouter();
   const { events, total, totalPages } = page;
   const [eventToDelete, setEventToDelete] = useState<TrailEventDetail | null>(null);
+  const [eventToCancel, setEventToCancel] = useState<TrailEventDetail | null>(null);
+  const [isCancelling, setIsCancelling] = useState(false);
+  const [cancellationError, setCancellationError] = useState<string | null>(null);
   const [eventToEdit, setEventToEdit] = useState<AdminTrailEventDetail | null>(
     null,
   );
@@ -298,6 +303,29 @@ export function AdminEventsContent({ page, query }: AdminEventsContentProps) {
     }
   };
 
+  const handleCancelConfirm = async (): Promise<void> => {
+    if (!eventToCancel || isCancelling) return;
+
+    const eventId = eventToCancel.event.id;
+    setIsCancelling(true);
+    setCancellationError(null);
+    try {
+      await cancelEvent(eventId);
+      setCancelledEventIds((ids) => new Set(ids).add(eventId));
+      setEventToCancel(null);
+    } catch (error) {
+      if (error instanceof ValidationError && error.status === 409) {
+        setCancellationError(error.message === 'Event already has a pending draft'
+          ? cancellationT('pendingDraft')
+          : refreshT('conflict'));
+      } else {
+        setCancellationError(cancellationT('error'));
+      }
+    } finally {
+      setIsCancelling(false);
+    }
+  };
+
   return (
     <div className="flex flex-col gap-8">
       <SectionHeader
@@ -366,6 +394,10 @@ export function AdminEventsContent({ page, query }: AdminEventsContentProps) {
           onReview={setReviewEventId}
           onGenerateDraft={(eventDetail) => void handleGenerateDraft(eventDetail)}
           onEdit={setEventToEdit}
+          onCancel={(eventDetail) => {
+            setCancellationError(null);
+            setEventToCancel(eventDetail);
+          }}
           onDelete={setEventToDelete}
         />
       )}
@@ -411,6 +443,26 @@ export function AdminEventsContent({ page, query }: AdminEventsContentProps) {
             onSaveReview: (event, races) =>
               handleSaveDraftReview(reviewEventDetail.event.id, event, races),
           }}
+        />
+      )}
+
+      {eventToCancel && (
+        <ConfirmationModal
+          isOpen
+          onClose={() => {
+            if (!isCancelling) setEventToCancel(null);
+          }}
+          onConfirm={handleCancelConfirm}
+          title={cancellationT('title')}
+          message={cancellationT('description')}
+          highlight={eventToCancel.event.name}
+          confirmButtonText={cancellationT('action')}
+          cancelButtonText={t('delete.cancelButton')}
+          isSubmitting={isCancelling}
+          loadingText={cancellationT('loading')}
+          errorMessage={cancellationError ?? undefined}
+          variant="destructive"
+          maxWidth="md"
         />
       )}
 

@@ -1151,6 +1151,14 @@
     },
     "events": {
       "tabs": { "cancelados": "Cancelled" },
+      "cancellation": {
+        "action": "Mark as cancelled",
+        "title": "Mark this event as cancelled?",
+        "description": "The event will move to the Cancelled tab.",
+        "loading": "Marking as cancelled…",
+        "error": "The event could not be marked as cancelled.",
+        "pendingDraft": "Discard the pending draft before marking the event as cancelled."
+      },
       "refresh": {
         "cancelled": "Event cancelled",
         "empty": "There are no cancelled events",

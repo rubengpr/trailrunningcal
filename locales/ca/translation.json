@@ -1367,6 +1367,14 @@
         "scrapeButton": "Extreure esdeveniments",
         "queueButton": "Cua"
       },
+      "cancellation": {
+        "action": "Marca com a cancel·lat",
+        "title": "Vols marcar l’esdeveniment com a cancel·lat?",
+        "description": "L’esdeveniment passarà a la pestanya Cancel·lats.",
+        "loading": "S’està marcant com a cancel·lat…",
+        "error": "No s’ha pogut marcar l’esdeveniment com a cancel·lat.",
+        "pendingDraft": "Descarta l’esborrany pendent abans de marcar l’esdeveniment com a cancel·lat."
+      },
       "refresh": {
         "cancelled": "Esdeveniment cancel·lat",
         "empty": "No hi ha esdeveniments cancel·lats",

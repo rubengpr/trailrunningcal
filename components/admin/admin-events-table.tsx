@@ -2,6 +2,7 @@
 
 import {
   CircleSlash,
+  Ellipsis,
   Eye,
   RefreshCw,
   TextCursor,
@@ -10,8 +11,9 @@ import {
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { EventWebsiteTableCell } from '@/components/event/event-website-table-cell';
-import { TableActionButton } from '@/components/ui/table-action-button';
+import { IconActionMenu } from '@/components/ui/icon-action-menu';
 import { SortableTableHeader } from '@/components/ui/sortable-table-header';
+import { TableActionButton } from '@/components/ui/table-action-button';
 import {
   Table,
   TableBody,
@@ -36,6 +38,7 @@ interface AdminEventsTableProps {
   onReview: (eventId: string) => void;
   onGenerateDraft: (eventDetail: TrailEventDetail) => void;
   onEdit: (eventDetail: AdminTrailEventDetail) => void;
+  onCancel: (eventDetail: TrailEventDetail) => void;
   onDelete: (eventDetail: TrailEventDetail) => void;
 }
 
@@ -50,10 +53,12 @@ export function AdminEventsTable({
   onReview,
   onGenerateDraft,
   onEdit,
+  onCancel,
   onDelete,
 }: AdminEventsTableProps): React.ReactElement {
   const t = useTranslations('adminEvents');
   const refreshT = useTranslations('admin.events.refresh');
+  const cancellationT = useTranslations('admin.events.cancellation');
 
   const getSortHref = (column: AdminEventSortColumn): string => {
     const sortDirection = query.sortColumn === column && query.sortDirection === 'asc'
@@ -123,24 +128,50 @@ export function AdminEventsTable({
               <TableCell className="text-sm text-gray-700">{formatEventDateRangeNumeric(eventDetail.dateRange, t('noDates'))}</TableCell>
               <TableCell align="right">
                 <div className="inline-flex items-center justify-end gap-1">
-                  {hasPendingDraft && (
+                  {hasPendingDraft ? (
                     <TableActionButton onClick={() => onReview(event.id)} disabled={isCancelledInActiveTab} title={t('updateSuggestion.reviewPendingDraft')} tone="warning">
                       <Eye className="size-4" strokeWidth={1.5} />
                     </TableActionButton>
+                  ) : (
+                    <TableActionButton
+                      onClick={() => onGenerateDraft(eventDetail)}
+                      disabled={!event.websiteUrl || isGeneratingDraft || isCancelledInActiveTab}
+                      title={event.websiteUrl ? t('updateSuggestion.button') : t('updateSuggestion.missingUrl')}
+                    >
+                      <RefreshCw className={`size-3.5 ${isGeneratingDraft ? 'animate-spin' : ''}`} strokeWidth={1.5} />
+                    </TableActionButton>
                   )}
-                  <TableActionButton
-                    onClick={() => onGenerateDraft(eventDetail)}
-                    disabled={!event.websiteUrl || isGeneratingDraft || hasPendingDraft || isCancelledInActiveTab}
-                    title={hasPendingDraft ? t('updateSuggestion.reviewPendingDraft') : event.websiteUrl ? t('updateSuggestion.button') : t('updateSuggestion.missingUrl')}
-                  >
-                    <RefreshCw className={`size-4 ${isGeneratingDraft ? 'animate-spin' : ''}`} strokeWidth={1.5} />
-                  </TableActionButton>
-                  <TableActionButton onClick={() => onEdit(eventDetail)} disabled={isCancelledInActiveTab} title={t('edit.button')}>
-                    <TextCursor className="size-4" strokeWidth={1.5} />
-                  </TableActionButton>
-                  <TableActionButton onClick={() => onDelete(eventDetail)} disabled={isDeleting || isCancelledInActiveTab} title={t('delete.button')} tone="destructive">
-                    <Trash2 className="size-4" strokeWidth={1.5} />
-                  </TableActionButton>
+                  <IconActionMenu
+                    triggerAriaLabel={t('columns.actions')}
+                    triggerIcon={<Ellipsis className="size-4" />}
+                    triggerClassName="inline-flex size-8 cursor-pointer items-center justify-center rounded text-gray-400 transition-colors hover:text-gray-800 focus-visible:outline-2 focus-visible:outline-gray-500 disabled:pointer-events-none disabled:opacity-40"
+                    size="sm"
+                    disabled={isCancelledInActiveTab || isGeneratingDraft}
+                    items={[
+                      {
+                        id: 'edit',
+                        label: t('edit.button'),
+                        icon: <TextCursor className="size-3.5 shrink-0" strokeWidth={1.5} />,
+                        onSelect: () => onEdit(eventDetail),
+                      },
+                      ...(!isCancelled ? [{
+                        id: 'cancel',
+                        label: cancellationT('action'),
+                        icon: <CircleSlash className="size-3.5 shrink-0" strokeWidth={1.5} />,
+                        disabled: hasPendingDraft,
+                        title: hasPendingDraft ? cancellationT('pendingDraft') : undefined,
+                        onSelect: () => onCancel(eventDetail),
+                      }] : []),
+                      {
+                        id: 'delete',
+                        label: t('delete.button'),
+                        icon: <Trash2 className="size-3.5 shrink-0" strokeWidth={1.5} />,
+                        disabled: isDeleting,
+                        tone: 'destructive',
+                        onSelect: () => onDelete(eventDetail),
+                      },
+                    ]}
+                  />
                 </div>
               </TableCell>
             </TableRow>

@@ -22,6 +22,14 @@ export async function refreshEvent(
   return responseData.data;
 }
 
+export async function cancelEvent(eventId: string): Promise<void> {
+  const response = await fetch(`/api/events/${eventId}/cancellation`, { method: 'POST' });
+  if (!response.ok) {
+    const { error } = await response.json();
+    throw new ValidationError(error || 'Failed to cancel event', response.status);
+  }
+}
+
 export async function updateEventDraft(
   draftId: string,
   data: EventDraftData,

@@ -1151,6 +1151,14 @@
     },
     "events": {
       "tabs": { "cancelados": "Annulés" },
+      "cancellation": {
+        "action": "Marquer comme annulé",
+        "title": "Marquer cet événement comme annulé ?",
+        "description": "L’événement passera dans l’onglet Annulés.",
+        "loading": "Annulation en cours…",
+        "error": "Impossible de marquer l’événement comme annulé.",
+        "pendingDraft": "Écartez le brouillon en attente avant de marquer l’événement comme annulé."
+      },
       "refresh": {
         "cancelled": "Événement annulé",
         "empty": "Aucun événement annulé",

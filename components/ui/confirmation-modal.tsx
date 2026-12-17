@@ -2,6 +2,7 @@
 
 import { BaseModal, type BaseModalMaxWidth } from '@/components/ui/base-modal';
 import { Button } from '@/components/ui/button';
+import { ErrorMessage } from '@/components/ui/error-message';
 
 interface ConfirmationModalProps {
     isOpen: boolean;
@@ -18,6 +19,7 @@ interface ConfirmationModalProps {
     highlight?: string;
     highlightVariant?: 'text' | 'code';
     maxWidth?: BaseModalMaxWidth;
+    errorMessage?: string;
 }
 
 export function ConfirmationModal({
@@ -34,6 +36,7 @@ export function ConfirmationModal({
     highlight,
     highlightVariant = 'text',
     maxWidth,
+    errorMessage,
 }: ConfirmationModalProps) {
     const highlightClasses = {
         text: 'text-sm font-medium text-gray-800',
@@ -54,6 +57,7 @@ export function ConfirmationModal({
                         {highlight}
                     </p>
                 )}
+                {errorMessage ? <ErrorMessage message={errorMessage} showRetry={false} variant="compact" /> : null}
                 <div className="flex flex-row justify-end gap-3">
                     <Button
                         type="button"

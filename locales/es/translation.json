@@ -1399,6 +1399,14 @@
         "scrapeButton": "Extraer eventos",
         "queueButton": "Cola"
       },
+      "cancellation": {
+        "action": "Marcar como cancelado",
+        "title": "¿Marcar el evento como cancelado?",
+        "description": "El evento pasará a la pestaña Cancelados.",
+        "loading": "Marcando como cancelado…",
+        "error": "No se pudo marcar el evento como cancelado.",
+        "pendingDraft": "Descarta el borrador pendiente antes de marcar el evento como cancelado."
+      },
       "refresh": {
         "cancelled": "Evento cancelado",
         "empty": "No hay eventos cancelados",

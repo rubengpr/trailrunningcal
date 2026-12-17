@@ -50,6 +50,7 @@ vi.mock('@/lib/db/event-drafts', () => ({
 
 import {
   acceptEventDraft,
+  cancelEvent,
   generateEventDraft,
   generateEventDraftFromMarkdown,
   refreshEvent,
@@ -154,6 +155,23 @@ function draft(data: EventDraftData): EventDraft {
 
 afterEach(() => {
   vi.resetAllMocks();
+});
+
+describe('cancelEvent', () => {
+  it('marks an event via the shared status mutation without requiring a website', async () => {
+    const detail = eventDetail();
+    detail.event.websiteUrl = null;
+    mocks.getEventByIdForAdmin.mockResolvedValue(detail);
+
+    await cancelEvent(EVENT_ID);
+
+    expect(mocks.completeEventRefresh).toHaveBeenCalledWith({
+      eventId: EVENT_ID,
+      expectedUpdatedAt: detail.event.updatedAt,
+      draft: null,
+    });
+    expect(mocks.processCrawlSiteExtract).not.toHaveBeenCalled();
+  });
 });
 
 describe('refreshEvent', () => {

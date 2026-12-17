@@ -113,6 +113,19 @@ export async function refreshEvent(eventId: string): Promise<EventRefreshResult>
   });
 }
 
+export async function cancelEvent(eventId: string): Promise<void> {
+  const detail = await getEventByIdForAdmin(eventId);
+  if (!detail) {
+    throw new ValidationError('Event not found', 404);
+  }
+
+  await completeEventRefresh({
+    eventId,
+    expectedUpdatedAt: detail.event.updatedAt,
+    draft: null,
+  });
+}
+
 export async function proposeEventDraft(
   eventId: string,
   data: EventDraftData,

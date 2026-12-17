@@ -21,6 +21,7 @@ export const API_AUTHORIZATION_POLICY = {
   'POST /api/events/[eventId]/description-draft': 'admin',
   'PATCH /api/events/[eventId]/description': 'admin',
   'POST /api/events/[eventId]/refresh': 'admin',
+  'POST /api/events/[eventId]/cancellation': 'admin',
   'POST /api/events/[eventId]/drafts': { kind: 'draft', permission: 'propose' },
   'GET /api/events/[eventId]/tracks': 'public',
   'PATCH /api/events/[eventId]': 'admin',
