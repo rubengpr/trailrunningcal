@@ -74,11 +74,16 @@ export function AdminEventsContent({ page, query }: AdminEventsContentProps) {
     Record<string, EventDraft>
   >(() => getPendingDraftsByEventId(events));
   const [cancelledEventIds, setCancelledEventIds] = useState<Set<string>>(new Set());
+  const [manuallyCancelledEventIds, setManuallyCancelledEventIds] = useState<Set<string>>(new Set());
   const [reviewEventId, setReviewEventId] = useState<string | null>(null);
   const [acceptingDraftId, setAcceptingDraftId] = useState<string | null>(null);
-  const subtitle = total === 1
+  const visibleEvents = query.status === 'cancelled'
+    ? events
+    : events.filter(({ event }) => !manuallyCancelledEventIds.has(event.id));
+  const visibleTotal = total - (events.length - visibleEvents.length);
+  const subtitle = visibleTotal === 1
     ? t('eventCountOne')
-    : t('eventCount', { count: total });
+    : t('eventCount', { count: visibleTotal });
 
   const reviewEventDetail = reviewEventId
     ? events.find((eventDetail) => eventDetail.event.id === reviewEventId) ?? null
@@ -117,6 +122,7 @@ export function AdminEventsContent({ page, query }: AdminEventsContentProps) {
   useEffect(() => {
     setPendingDraftsByEventId(getPendingDraftsByEventId(events));
     setCancelledEventIds(new Set());
+    setManuallyCancelledEventIds(new Set());
   }, [events]);
 
   const setDraftGenerating = (eventId: string, isGenerating: boolean): void => {
@@ -311,8 +317,9 @@ export function AdminEventsContent({ page, query }: AdminEventsContentProps) {
     setCancellationError(null);
     try {
       await cancelEvent(eventId);
-      setCancelledEventIds((ids) => new Set(ids).add(eventId));
+      setManuallyCancelledEventIds((ids) => new Set(ids).add(eventId));
       setEventToCancel(null);
+      router.refresh();
     } catch (error) {
       if (error instanceof ValidationError && error.status === 409) {
         setCancellationError(error.message === 'Event already has a pending draft'
@@ -374,7 +381,7 @@ export function AdminEventsContent({ page, query }: AdminEventsContentProps) {
         }}
       />
 
-      {events.length === 0 ? (
+      {visibleEvents.length === 0 ? (
         <ListEmptyState message={query.pendingOnly
           ? t('views.emptyPending')
           : query.search
@@ -384,7 +391,7 @@ export function AdminEventsContent({ page, query }: AdminEventsContentProps) {
             : query.status === 'cancelled' ? refreshT('empty') : t('empty')} />
       ) : (
         <AdminEventsTable
-          events={events}
+          events={visibleEvents}
           locale={locale}
           query={query}
           pendingDraftsByEventId={pendingDraftsByEventId}

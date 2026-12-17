@@ -272,7 +272,7 @@ describe('AdminEventsContent event drafts', () => {
     expect(await screen.findByTestId('event-import-preview')).toBeTruthy();
   });
 
-  it('confirms manual cancellation and updates the row without running extraction', async () => {
+  it('removes a manually cancelled event from Activos without running extraction', async () => {
     mocks.cancelEvent.mockResolvedValue(undefined);
     renderContent([eventDetail(null)]);
 
@@ -283,11 +283,13 @@ describe('AdminEventsContent event drafts', () => {
     expect(mocks.cancelEvent).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'action' }));
 
-    expect(await screen.findByText('cancelled')).toBeTruthy();
+    await waitFor(() => {
+      expect(screen.queryByRole('link', { name: 'Trail Event' })).toBeNull();
+    });
     expect(mocks.cancelEvent).toHaveBeenCalledWith(EVENT_ID);
     expect(mocks.refreshEvent).not.toHaveBeenCalled();
-    expect(generationButton().disabled).toBe(true);
-    expect(actionsButton().disabled).toBe(true);
+    expect(screen.queryByText('cancelled')).toBeNull();
+    expect(mocks.routerRefresh).toHaveBeenCalledTimes(1);
   });
 
   it('generates a draft and immediately opens it for review', async () => {
