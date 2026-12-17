@@ -286,6 +286,7 @@ export async function getUpcomingEventsPage({
 }
 
 export async function getAdminEventsPage({
+  status = 'active',
   pendingOnly = false,
   regions,
   page,
@@ -301,6 +302,7 @@ export async function getAdminEventsPage({
   const { data: indexData, error: indexError } = await supabase.rpc(
     'get_admin_events_page',
     {
+      p_status: status,
       p_limit: ADMIN_EVENTS_PAGE_SIZE,
       p_offset: offset,
       p_search: search || null,
@@ -355,6 +357,7 @@ export async function getAdminEventsPage({
         updated_at,
         races (
           id,
+          event_id,
           name,
           date,
           distance_km,
@@ -367,7 +370,8 @@ export async function getAdminEventsPage({
         )
       `,
       )
-      .in('id', eventIds),
+      .in('id', eventIds)
+      .eq('status', status),
     getPendingDraftsByEventIds(eventIds),
     getTrackedRaceIdsByEventIds(eventIds),
   ]);
@@ -386,6 +390,7 @@ export async function getAdminEventsPage({
   const events = toEventDetails(eventResult.data as EventWithRacesRow[])
     .map<AdminTrailEventDetail>((eventDetail) => ({
       ...eventDetail,
+      status,
       pendingDraft: draftsByEventId.get(eventDetail.event.id) ?? null,
       trackedRaceIds:
         trackedRaceIdsByEventId.get(eventDetail.event.id) ?? [],

@@ -69,6 +69,6 @@ export function buildAdminEventsHref(
   }
 
   const query = searchParams.toString();
-  const pathname = `/${locale}/admin/eventos/activos`;
+  const pathname = `/${locale}/admin/eventos/${input.status === 'cancelled' ? 'cancelados' : 'activos'}`;
   return query ? `${pathname}?${query}` : pathname;
 }

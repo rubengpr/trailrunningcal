@@ -26,4 +26,5 @@ export interface TrailEventAgentParsed {
   event: TrailEventAgentEvent | null;
   races: TrailEventAgentRace[];
   errorMessage: string | null;
+  cancelled?: boolean;
 }

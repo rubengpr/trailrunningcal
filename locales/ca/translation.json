@@ -1367,7 +1367,14 @@
         "scrapeButton": "Extreure esdeveniments",
         "queueButton": "Cua"
       },
+      "refresh": {
+        "cancelled": "Esdeveniment cancel·lat",
+        "empty": "No hi ha esdeveniments cancel·lats",
+        "conflict": "L’esdeveniment ha canviat. Recarrega la pàgina i torna-ho a provar.",
+        "noNewEdition": "No s’ha trobat cap edició nova."
+      },
       "tabs": {
+        "cancelados": "Cancel·lats",
         "activos": "Actius",
         "pendientes": "Pendents",
         "borradores": "Esborranys"

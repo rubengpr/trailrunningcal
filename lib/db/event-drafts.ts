@@ -5,6 +5,7 @@ import type {
   EventDraft,
   EventDraftData,
   EventDraftRow,
+  EventRefreshResult,
 } from '@/types/event-draft.types';
 
 function normalizeDraftData(data: EventDraftData): EventDraftData {
@@ -89,6 +90,36 @@ export async function getPendingDraftsByEventIds(
   }
 
   return ((data ?? []) as EventDraftRow[]).map(toDraft);
+}
+
+export async function completeEventRefresh(input: {
+  eventId: string;
+  expectedUpdatedAt: string | null;
+  draft: EventDraftData | null;
+}): Promise<EventRefreshResult> {
+  const { data, error } = await createAdminClient().rpc('complete_event_refresh', {
+    p_event_id: input.eventId,
+    p_expected_updated_at: input.expectedUpdatedAt,
+    p_draft_data: input.draft,
+  });
+
+  if (error?.code === 'P0005') {
+    throw new ValidationError('No new edition data found', 422);
+  }
+  if (error?.code === 'P0004') {
+    throw new ValidationError('Event changed during refresh', 409);
+  }
+  if (error?.code === '23505') {
+    throw new ValidationError('Event already has a pending draft', 409);
+  }
+  if (error || (input.draft && !data)) {
+    console.error('Event refresh completion error:', error);
+    throw new Error('Failed to complete event refresh');
+  }
+
+  return input.draft
+    ? { kind: 'draft', draft: toDraft(data as EventDraftRow) }
+    : { kind: 'cancelled' };
 }
 
 export async function createEventDraft(input: {
@@ -182,7 +213,7 @@ export async function acceptEventDraft(
 ): Promise<EventMutationRows> {
   const supabase = createAdminClient();
 
-  const { data, error } = await supabase.rpc('accept_event_draft_with_detail', {
+  const { data, error } = await supabase.rpc('accept_event_draft_and_activate', {
     p_draft_id: draftId,
     p_updated_at: updatedAt,
   });

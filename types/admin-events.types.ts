@@ -1,10 +1,11 @@
 import type { RegionId } from '@/lib/geography/destinations';
-import type { AdminTrailEventDetail } from '@/types/event.types';
+import type { AdminTrailEventDetail, EventStatus } from '@/types/event.types';
 
 export type AdminEventSortColumn = 'dates' | 'name' | 'province';
 export type AdminEventSortDirection = 'asc' | 'desc';
 
 export interface AdminEventPageRequest {
+  status?: EventStatus;
   page: number;
   pendingOnly?: boolean;
   search: string;

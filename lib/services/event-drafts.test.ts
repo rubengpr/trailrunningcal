@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   getPendingDraftByEventId: vi.fn(),
   getPendingDraftById: vi.fn(),
   createEventDraft: vi.fn(),
+  completeEventRefresh: vi.fn(),
   updateEventDraftData: vi.fn(),
   rejectEventDraft: vi.fn(),
   acceptEventDraft: vi.fn(),
@@ -41,6 +42,7 @@ vi.mock('@/lib/db/event-drafts', () => ({
   getPendingDraftByEventId: mocks.getPendingDraftByEventId,
   getPendingDraftById: mocks.getPendingDraftById,
   createEventDraft: mocks.createEventDraft,
+  completeEventRefresh: mocks.completeEventRefresh,
   updateEventDraftData: mocks.updateEventDraftData,
   rejectEventDraft: mocks.rejectEventDraft,
   acceptEventDraft: mocks.acceptEventDraft,
@@ -50,6 +52,7 @@ import {
   acceptEventDraft,
   generateEventDraft,
   generateEventDraftFromMarkdown,
+  refreshEvent,
   proposeEventDraft,
   rejectEventDraft,
   updateEventDraft,
@@ -151,6 +154,71 @@ function draft(data: EventDraftData): EventDraft {
 
 afterEach(() => {
   vi.resetAllMocks();
+});
+
+describe('refreshEvent', () => {
+  const snapshot = eventDetail();
+  snapshot.event.updatedAt = '2026-12-17T17:00:00Z';
+  snapshot.dateRange = { startDate: '2099-05-01', endDate: '2099-05-02' };
+
+  function setUpRefresh(): void {
+    mocks.getPendingDraftByEventId.mockResolvedValue(null);
+    mocks.getEventByIdForAdmin.mockResolvedValue(snapshot);
+  }
+
+  it('records an explicit cancellation using the event snapshot', async () => {
+    setUpRefresh();
+    mocks.processCrawlSiteExtract.mockResolvedValue(importResult({ cancelled: true, races: [] }));
+    mocks.completeEventRefresh.mockResolvedValue({ kind: 'cancelled' });
+
+    await expect(refreshEvent(EVENT_ID)).resolves.toEqual({ kind: 'cancelled' });
+    expect(mocks.processCrawlSiteExtract).toHaveBeenCalledWith(expect.objectContaining({
+      cancellationCheck: { eventName: 'Trail Event', year: 2099 },
+    }));
+    expect(mocks.completeEventRefresh).toHaveBeenCalledWith({
+      eventId: EVENT_ID,
+      expectedUpdatedAt: snapshot.event.updatedAt,
+      draft: null,
+    });
+  });
+
+  it('returns a normal draft for a new edition', async () => {
+    setUpRefresh();
+    const data = { event: extractedEvent(), races: [extractedRace()] };
+    mocks.processCrawlSiteExtract.mockResolvedValue(importResult(data));
+    const result = { kind: 'draft', draft: draft(data) };
+    mocks.completeEventRefresh.mockResolvedValue(result);
+
+    await expect(refreshEvent(EVENT_ID)).resolves.toEqual(result);
+    expect(mocks.completeEventRefresh).toHaveBeenCalledWith({
+      eventId: EVENT_ID,
+      expectedUpdatedAt: snapshot.event.updatedAt,
+      draft: data,
+    });
+  });
+
+  it.each(['An old edition was cancelled', 'No new edition was announced'])(
+    'does not persist an inconclusive result (%s)',
+    async (errorMessage) => {
+      setUpRefresh();
+      mocks.processCrawlSiteExtract.mockResolvedValue(importResult({
+        cancelled: false,
+        races: [],
+        errorMessage,
+      }));
+
+      await expect(refreshEvent(EVENT_ID)).rejects.toMatchObject({ status: 422 });
+      expect(mocks.completeEventRefresh).not.toHaveBeenCalled();
+    },
+  );
+
+  it('leaves the event alone on a provider failure', async () => {
+    setUpRefresh();
+    mocks.processCrawlSiteExtract.mockRejectedValue(new Error('Provider failed'));
+
+    await expect(refreshEvent(EVENT_ID)).rejects.toThrow('Provider failed');
+    expect(mocks.completeEventRefresh).not.toHaveBeenCalled();
+  });
 });
 
 describe('generateEventDraft', () => {

@@ -50,6 +50,7 @@ export async function processCrawlSiteExtract(input: {
   url: string;
   model: OpenRouterScrapeModelId;
   skipDuplicateCheck?: boolean;
+  cancellationCheck?: { eventName: string; year: number };
 }): Promise<EventImportResult> {
   if (!input.skipDuplicateCheck) {
     await checkDuplicateEvents([input.url]);
@@ -57,7 +58,9 @@ export async function processCrawlSiteExtract(input: {
 
   const crawl = await timeStep(() => crawlSite(input.url));
   const extract = await timeStep(() =>
-    extractFromMarkdown(crawl.result.markdown, input.model),
+    input.cancellationCheck
+      ? extractFromMarkdown(crawl.result.markdown, input.model, input.cancellationCheck)
+      : extractFromMarkdown(crawl.result.markdown, input.model),
   );
 
   return {
@@ -66,6 +69,7 @@ export async function processCrawlSiteExtract(input: {
     event: extract.result.event,
     races: extract.result.races,
     errorMessage: extract.result.errorMessage,
+    ...(input.cancellationCheck && { cancelled: crawl.result.pageStats.successCount > 0 && extract.result.cancelled === true }),
     markdown: crawl.result.markdown,
     rawModelOutput: extract.result.rawModelOutput,
     usage: extract.result.usage,

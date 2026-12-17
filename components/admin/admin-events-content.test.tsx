@@ -24,7 +24,7 @@ interface PreviewProps {
 }
 
 const mocks = vi.hoisted(() => ({
-  generateEventDraft: vi.fn(),
+  refreshEvent: vi.fn(),
   updateEventDraft: vi.fn(),
   rejectEventDraft: vi.fn(),
   acceptEventDraft: vi.fn(),
@@ -57,7 +57,7 @@ vi.mock('react-hot-toast', () => ({
   },
 }));
 vi.mock('@/lib/api/event-drafts', () => ({
-  generateEventDraft: mocks.generateEventDraft,
+  refreshEvent: mocks.refreshEvent,
   updateEventDraft: mocks.updateEventDraft,
   rejectEventDraft: mocks.rejectEventDraft,
   acceptEventDraft: mocks.acceptEventDraft,
@@ -176,6 +176,7 @@ function eventDetail(draft: EventDraft | null): AdminTrailEventDetail {
       groups: [],
       isMultipleLocations: false,
     },
+    status: 'active',
     pendingDraft: draft,
     trackedRaceIds: [],
   };
@@ -193,7 +194,7 @@ function generationButton(): HTMLButtonElement {
   ) as HTMLButtonElement;
 }
 
-function renderContent(events: AdminTrailEventDetail[]): void {
+function renderContent(events: AdminTrailEventDetail[], status: AdminEventPageRequest['status'] = 'active'): void {
   render(
     <AdminEventsContent
       page={{
@@ -203,7 +204,7 @@ function renderContent(events: AdminTrailEventDetail[]): void {
         total: events.length,
         totalPages: events.length > 0 ? 1 : 0,
       }}
-      query={query}
+      query={{ ...query, status }}
     />,
   );
 }
@@ -234,14 +235,41 @@ describe('AdminEventsContent event drafts', () => {
     expect(screen.getByText('Draft description')).toBeTruthy();
   });
 
+  it('marks a cancelled event inline and disables its row actions in Activos', async () => {
+    mocks.refreshEvent.mockResolvedValue({ kind: 'cancelled' });
+    renderContent([eventDetail(null)]);
+
+    fireEvent.click(generationButton());
+
+    expect(await screen.findByText('cancelled')).toBeTruthy();
+    expect(screen.getByText('Trail Event')).toBeTruthy();
+    expect(screen.queryByTestId('event-import-preview')).toBeNull();
+    expect(generationButton().disabled).toBe(true);
+    expect((screen.getByTitle('edit.button') as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByTitle('delete.button') as HTMLButtonElement).disabled).toBe(true);
+    expect(mocks.routerRefresh).not.toHaveBeenCalled();
+  });
+
+  it('keeps row actions available on the Cancelados tab', async () => {
+    mocks.refreshEvent.mockResolvedValue({ kind: 'draft', draft: pendingDraft() });
+    renderContent([{ ...eventDetail(null), status: 'cancelled' }], 'cancelled');
+
+    expect(generationButton().disabled).toBe(false);
+    expect((screen.getByTitle('edit.button') as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByTitle('delete.button') as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(generationButton());
+
+    expect(await screen.findByTestId('event-import-preview')).toBeTruthy();
+  });
+
   it('generates a draft and immediately opens it for review', async () => {
-    mocks.generateEventDraft.mockResolvedValue(pendingDraft());
+    mocks.refreshEvent.mockResolvedValue({ kind: 'draft', draft: pendingDraft() });
     renderContent([eventDetail(null)]);
 
     fireEvent.click(generationButton());
 
     await waitFor(() => {
-      expect(mocks.generateEventDraft).toHaveBeenCalledWith(EVENT_ID);
+      expect(mocks.refreshEvent).toHaveBeenCalledWith(EVENT_ID);
       expect(screen.getByTestId('event-import-preview')).toBeTruthy();
     });
   });

@@ -1399,7 +1399,14 @@
         "scrapeButton": "Extraer eventos",
         "queueButton": "Cola"
       },
+      "refresh": {
+        "cancelled": "Evento cancelado",
+        "empty": "No hay eventos cancelados",
+        "conflict": "El evento ha cambiado. Recarga la página y vuelve a intentarlo.",
+        "noNewEdition": "No se encontró una edición nueva."
+      },
       "tabs": {
+        "cancelados": "Cancelados",
         "activos": "Activos",
         "pendientes": "Pendientes",
         "borradores": "Borradores"

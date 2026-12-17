@@ -1,20 +1,22 @@
+import { ValidationError } from '@/lib/errors';
 import type { TrailEventDetail } from '@/types/event.types';
 import type {
   EventDraft,
   EventDraftData,
+  EventRefreshResult,
 } from '@/types/event-draft.types';
 
-export async function generateEventDraft(
+export async function refreshEvent(
   eventId: string,
-): Promise<EventDraft> {
-  const response = await fetch(`/api/events/${eventId}/drafts`, {
+): Promise<EventRefreshResult> {
+  const response = await fetch(`/api/events/${eventId}/refresh`, {
     method: 'POST',
   });
 
   const responseData = await response.json();
 
   if (!response.ok) {
-    throw new Error(responseData.error || 'Failed to generate draft');
+    throw new ValidationError(responseData.error || 'Failed to refresh event', response.status);
   }
 
   return responseData.data;

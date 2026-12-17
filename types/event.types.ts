@@ -1,5 +1,7 @@
 import type { TrackGeometry } from '@/types/race-track.types';
 
+export type EventStatus = 'active' | 'cancelled';
+
 export type EventRow = {
   id: string;
   name: string;
@@ -122,6 +124,7 @@ export interface PublicEventDetail {
 }
 
 export interface AdminTrailEventDetail extends TrailEventDetail {
+  status: EventStatus;
   pendingDraft: import('@/types/event-draft.types').EventDraft | null;
   trackedRaceIds: string[];
 }

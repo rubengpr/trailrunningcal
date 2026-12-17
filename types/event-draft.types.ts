@@ -19,6 +19,10 @@ export interface EventDraft {
   updatedAt: string;
 }
 
+export type EventRefreshResult =
+  | { kind: 'draft'; draft: EventDraft }
+  | { kind: 'cancelled' };
+
 export interface EventDraftRow {
   id: string;
   event_id: string;

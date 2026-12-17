@@ -30,6 +30,7 @@ function validateMarkdownLength(markdown: string): void {
 export async function extractFromMarkdown(
   markdown: string,
   model: OpenRouterScrapeModelId,
+  cancellationCheck?: { eventName: string; year: number },
 ): Promise<OpenRouterServiceResult> {
   validateMarkdownLength(markdown);
   return traceAiWorkflow(
@@ -46,7 +47,10 @@ export async function extractFromMarkdown(
     },
     async () => {
       const client = createOpenRouterClient();
-      const result = await runMarkdownAgent(client, markdown, model);
+      const result = cancellationCheck
+        ? await runMarkdownAgent(client, markdown, model, cancellationCheck)
+        : await runMarkdownAgent(client, markdown, model);
+      if (result.cancelled) return result;
       const tierChecked = await recoverMissingRaceTiers(client, markdown, result);
       const languageChecked = await checkDescriptionLang(client, tierChecked);
       const formatChecked = await checkDescriptionFormat(client, languageChecked);

@@ -33,12 +33,12 @@ function agentOutput(tiers?: unknown, province = 'Barcelona'): string {
   });
 }
 
-function clientWithOutput(output: string): OpenAI {
+function clientWithOutput(output: string, finishReason = 'stop'): OpenAI {
   return {
     chat: {
       completions: {
         create: async () => ({
-          choices: [{ message: { content: output } }],
+          choices: [{ message: { content: output }, finish_reason: finishReason }],
         }),
       },
     },
@@ -227,5 +227,22 @@ describe('race tier extraction normalization', () => {
     expect(TRAIL_EVENT_AGENT_INSTRUCTIONS).toContain(
       'For one flat price, use the explicit registration closing date',
     );
+  });
+});
+
+describe('manual refresh cancellation output', () => {
+  it.each([
+    [true, [], 'stop', true],
+    [false, [], 'stop', false],
+    [true, [{}], 'stop', false],
+    [true, [], 'length', false],
+  ])('only accepts a complete cancellation result without races', async (cancelled, races, finishReason, expected) => {
+    const validRaces = races.length ? JSON.parse(agentOutput()).races : [];
+    const output = JSON.stringify({ event: null, races: validRaces, errorMessage: null, cancelled });
+    const result = await runMarkdownAgent(clientWithOutput(output, finishReason), 'markdown', MODEL, {
+      year: 2099,
+      eventName: 'Trail Event',
+    });
+    expect(result.cancelled).toBe(expected);
   });
 });

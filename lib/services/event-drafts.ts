@@ -5,6 +5,7 @@ import { processCrawlSiteExtract } from '@/lib/services/event-import';
 import { getEventByIdForAdmin, toEventDetail } from '@/lib/db/events';
 import {
   acceptEventDraft as acceptDraftInDb,
+  completeEventRefresh,
   createEventDraft,
   getPendingDraftById,
   getPendingDraftByEventId,
@@ -16,6 +17,7 @@ import type { TrailEventDetail } from '@/types/event.types';
 import type {
   EventDraft,
   EventDraftData,
+  EventRefreshResult,
 } from '@/types/event-draft.types';
 import { isValidProvince } from '@/lib/geography/provinces';
 import { isValidIsoDate } from '@/lib/utils/date';
@@ -50,9 +52,10 @@ function validateExtractedDraftData(input: {
   };
 }
 
-export async function generateEventDraft(
-  eventId: string,
-): Promise<EventDraft> {
+async function getRefreshableEvent(eventId: string): Promise<{
+  detail: TrailEventDetail;
+  websiteUrl: string;
+}> {
   await assertNoPendingDraft(eventId);
 
   const eventDetail = await getEventByIdForAdmin(eventId);
@@ -65,8 +68,13 @@ export async function generateEventDraft(
     throw new ValidationError('Event website URL is required', 400);
   }
 
+  return { detail: eventDetail, websiteUrl: eventDetail.event.websiteUrl };
+}
+
+export async function generateEventDraft(eventId: string): Promise<EventDraft> {
+  const { websiteUrl } = await getRefreshableEvent(eventId);
   const result = await processCrawlSiteExtract({
-    url: eventDetail.event.websiteUrl,
+    url: websiteUrl,
     model: DEFAULT_EVENT_DRAFT_MODEL,
     skipDuplicateCheck: true,
   });
@@ -74,6 +82,34 @@ export async function generateEventDraft(
   return createEventDraft({
     eventId,
     data: validateExtractedDraftData(result),
+  });
+}
+
+export async function refreshEvent(eventId: string): Promise<EventRefreshResult> {
+  const { detail, websiteUrl } = await getRefreshableEvent(eventId);
+  const today = new Date().toISOString().slice(0, 10);
+  const { startDate, endDate } = detail.dateRange;
+  // The admin detail selects the next published edition, or the latest past one.
+  const currentYear = Number(today.slice(0, 4));
+  const year = endDate && endDate >= today && startDate
+    ? Number(startDate.slice(0, 4))
+    : Math.max(currentYear, endDate ? Number(endDate.slice(0, 4)) + 1 : currentYear);
+
+  const result = await processCrawlSiteExtract({
+    url: websiteUrl,
+    model: DEFAULT_EVENT_DRAFT_MODEL,
+    skipDuplicateCheck: true,
+    cancellationCheck: { eventName: detail.event.name, year },
+  });
+
+  if (!result.cancelled && (!result.event || !result.races.length || result.errorMessage)) {
+    throw new ValidationError('No new edition data found', 422);
+  }
+
+  return completeEventRefresh({
+    eventId,
+    expectedUpdatedAt: detail.event.updatedAt,
+    draft: result.cancelled ? null : validateExtractedDraftData(result),
   });
 }
 

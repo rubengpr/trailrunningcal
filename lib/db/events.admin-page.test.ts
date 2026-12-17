@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   rpc: vi.fn(),
   in: vi.fn(),
+  eq: vi.fn(),
   getPendingDraftsByEventIds: vi.fn(),
   getTrackedRaceIdsByEventIds: vi.fn(),
 }));
@@ -12,7 +13,10 @@ vi.mock('@/lib/supabase/server', () => ({
   createAdminClient: () => ({
     rpc: mocks.rpc,
     from: () => ({
-      select: () => ({ in: mocks.in }),
+      select: () => ({ in: (...args: unknown[]) => {
+        mocks.in(...args);
+        return { eq: mocks.eq };
+      } }),
     }),
   }),
   createClient: vi.fn(),
@@ -57,7 +61,7 @@ describe('getAdminEventsPage', () => {
       data: [{ event_ids: [SECOND_ID, FIRST_ID], total_count: '125' }],
       error: null,
     });
-    mocks.in.mockResolvedValue({
+    mocks.eq.mockResolvedValue({
       data: [eventRow(FIRST_ID, 'First'), eventRow(SECOND_ID, 'Second')],
       error: null,
     });
@@ -68,6 +72,7 @@ describe('getAdminEventsPage', () => {
 
     const result = await getAdminEventsPage({
       page: 2,
+      status: 'cancelled',
       pendingOnly: true,
       search: 'trail',
       regions: ['catalonia'],
@@ -80,6 +85,7 @@ describe('getAdminEventsPage', () => {
       p_limit: 50,
       p_offset: 50,
       p_pending_only: true,
+      p_status: 'cancelled',
       p_search: 'trail',
       p_province: null,
       p_provinces: ['Girona'],
@@ -87,6 +93,8 @@ describe('getAdminEventsPage', () => {
       p_sort_direction: 'desc',
     });
     expect(mocks.in).toHaveBeenCalledWith('id', [SECOND_ID, FIRST_ID]);
+    expect(mocks.eq).toHaveBeenCalledWith('status', 'cancelled');
+    expect(result.events[0].status).toBe('cancelled');
     expect(mocks.getPendingDraftsByEventIds).toHaveBeenCalledWith([
       SECOND_ID,
       FIRST_ID,

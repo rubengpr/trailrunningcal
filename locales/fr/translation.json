@@ -1150,6 +1150,13 @@
       "source": "Données météorologiques par Open-Meteo"
     },
     "events": {
+      "tabs": { "cancelados": "Annulés" },
+      "refresh": {
+        "cancelled": "Événement annulé",
+        "empty": "Aucun événement annulé",
+        "conflict": "L’événement a changé. Rechargez la page et réessayez.",
+        "noNewEdition": "Aucune nouvelle édition trouvée."
+      },
       "drafts": {
         "status": {
           "accepted": "Accepté",

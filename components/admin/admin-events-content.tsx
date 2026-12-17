@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
+import { ValidationError } from '@/lib/errors';
 import { Button } from '@/components/ui/button';
 import { ConfirmationModal } from '@/components/ui/confirmation-modal';
 import { ListEmptyState } from '@/components/ui/list-empty-state';
@@ -20,7 +21,7 @@ import {
 import type { EventRaceWriteInput } from '@/lib/api/events';
 import {
   acceptEventDraft,
-  generateEventDraft,
+  refreshEvent,
   rejectEventDraft,
   updateEventDraft,
 } from '@/lib/api/event-drafts';
@@ -52,6 +53,8 @@ function getPendingDraftsByEventId(
 export function AdminEventsContent({ page, query }: AdminEventsContentProps) {
   const t = useTranslations('adminEvents');
   const formT = useTranslations('adminEvents.form');
+  const tabsT = useTranslations('admin.events.tabs');
+  const refreshT = useTranslations('admin.events.refresh');
   const locale = useLocale();
   const router = useRouter();
   const { events, total, totalPages } = page;
@@ -65,6 +68,7 @@ export function AdminEventsContent({ page, query }: AdminEventsContentProps) {
   const [pendingDraftsByEventId, setPendingDraftsByEventId] = useState<
     Record<string, EventDraft>
   >(() => getPendingDraftsByEventId(events));
+  const [cancelledEventIds, setCancelledEventIds] = useState<Set<string>>(new Set());
   const [reviewEventId, setReviewEventId] = useState<string | null>(null);
   const [acceptingDraftId, setAcceptingDraftId] = useState<string | null>(null);
   const subtitle = total === 1
@@ -107,6 +111,7 @@ export function AdminEventsContent({ page, query }: AdminEventsContentProps) {
 
   useEffect(() => {
     setPendingDraftsByEventId(getPendingDraftsByEventId(events));
+    setCancelledEventIds(new Set());
   }, [events]);
 
   const setDraftGenerating = (eventId: string, isGenerating: boolean): void => {
@@ -138,7 +143,13 @@ export function AdminEventsContent({ page, query }: AdminEventsContentProps) {
     setDraftGenerating(eventId, true);
 
     try {
-      const draft = await generateEventDraft(eventId);
+      const result = await refreshEvent(eventId);
+      if (result.kind === 'cancelled') {
+        setCancelledEventIds((ids) => new Set(ids).add(eventId));
+        return;
+      }
+
+      const { draft } = result;
       setPendingDraftsByEventId((current) => ({
         ...current,
         [eventId]: draft,
@@ -146,11 +157,15 @@ export function AdminEventsContent({ page, query }: AdminEventsContentProps) {
       setReviewEventId(eventId);
       toast.success(t('updateSuggestion.extractSuccess'));
     } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : t('updateSuggestion.extractError'),
-      );
+      if (error instanceof ValidationError && error.status === 409) {
+        toast.error(refreshT('conflict'));
+      } else if (
+        error instanceof ValidationError && error.message === 'No new edition data found'
+      ) {
+        toast.error(refreshT('noNewEdition'));
+      } else {
+        toast.error(t('updateSuggestion.extractError'));
+      }
     } finally {
       setDraftGenerating(eventId, false);
     }
@@ -286,9 +301,9 @@ export function AdminEventsContent({ page, query }: AdminEventsContentProps) {
   return (
     <div className="flex flex-col gap-8">
       <SectionHeader
-        title={t('title')}
+        title={query.status === 'cancelled' ? tabsT('cancelados') : t('title')}
         subtitle={subtitle}
-        action={
+        action={query.status !== 'cancelled' ? (
           <div className="flex flex-wrap gap-2">
             <Button
               variant="secondary"
@@ -309,11 +324,17 @@ export function AdminEventsContent({ page, query }: AdminEventsContentProps) {
               {t('generateDescriptions')}
             </Button>
           </div>
-        }
+        ) : undefined}
       />
 
       <AdminEventsFilters
-        action={`/${locale}/admin/eventos/activos`}
+        action={buildAdminEventsHref(locale, {
+          page: 1,
+          search: '',
+          status: query.status,
+          sortColumn: 'dates',
+          sortDirection: 'asc',
+        })}
         inputId="admin-event-search"
         initialQuery={query.search}
         initialPendingOnly={query.pendingOnly ?? false}
@@ -332,7 +353,7 @@ export function AdminEventsContent({ page, query }: AdminEventsContentProps) {
           ? t('search.empty')
           : query.provinces?.length
             ? t('filters.emptyProvince', { province: query.provinces?.join(', ') })
-            : t('empty')} />
+            : query.status === 'cancelled' ? refreshT('empty') : t('empty')} />
       ) : (
         <AdminEventsTable
           events={events}
@@ -340,6 +361,7 @@ export function AdminEventsContent({ page, query }: AdminEventsContentProps) {
           query={query}
           pendingDraftsByEventId={pendingDraftsByEventId}
           generatingDraftEventIds={generatingDraftEventIds}
+          cancelledEventIds={cancelledEventIds}
           isDeleting={isDeleting}
           onReview={setReviewEventId}
           onGenerateDraft={(eventDetail) => void handleGenerateDraft(eventDetail)}

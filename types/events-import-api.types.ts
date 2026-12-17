@@ -29,6 +29,7 @@ export interface EventImportResult {
   event: TrailEventAgentEvent | null;
   races: TrailEventAgentRace[];
   errorMessage: string | null;
+  cancelled?: boolean;
   markdown: string | null;
   rawModelOutput: string | null;
   usage: OpenRouterScrapeUsage | null;

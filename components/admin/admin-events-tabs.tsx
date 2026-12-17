@@ -13,6 +13,7 @@ export function AdminEventsTabs() {
     { label: t('activos'), slug: 'activos', href: `/${locale}/admin/eventos/activos` },
     { label: t('pendientes'), slug: 'pendientes', href: `/${locale}/admin/eventos/pendientes` },
     { label: t('borradores'), slug: 'borradores', href: `/${locale}/admin/eventos/borradores` },
+    { label: t('cancelados'), slug: 'cancelados', href: `/${locale}/admin/eventos/cancelados` },
   ];
 
   return (
@@ -24,7 +25,7 @@ export function AdminEventsTabs() {
             key={tab.href}
             href={tab.href}
             prefetch={false}
-            className={`-mb-px border-b-2 px-4 py-2.5 text-sm font-medium transition-colors ${
+            className={`-mb-px border-b-2 cursor-pointer px-4 py-2.5 text-sm font-medium transition-colors ${
               isActive
                 ? 'border-gray-900 text-gray-900'
                 : 'border-transparent text-gray-500 hover:text-gray-700'

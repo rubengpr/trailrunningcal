@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  CircleSlash,
   Eye,
   RefreshCw,
   TextCursor,
@@ -30,6 +31,7 @@ interface AdminEventsTableProps {
   query: AdminEventPageRequest;
   pendingDraftsByEventId: Record<string, EventDraft>;
   generatingDraftEventIds: Set<string>;
+  cancelledEventIds: Set<string>;
   isDeleting: boolean;
   onReview: (eventId: string) => void;
   onGenerateDraft: (eventDetail: TrailEventDetail) => void;
@@ -43,6 +45,7 @@ export function AdminEventsTable({
   query,
   pendingDraftsByEventId,
   generatingDraftEventIds,
+  cancelledEventIds,
   isDeleting,
   onReview,
   onGenerateDraft,
@@ -50,6 +53,7 @@ export function AdminEventsTable({
   onDelete,
 }: AdminEventsTableProps): React.ReactElement {
   const t = useTranslations('adminEvents');
+  const refreshT = useTranslations('admin.events.refresh');
 
   const getSortHref = (column: AdminEventSortColumn): string => {
     const sortDirection = query.sortColumn === column && query.sortDirection === 'asc'
@@ -92,11 +96,19 @@ export function AdminEventsTable({
           const isGeneratingDraft = generatingDraftEventIds.has(event.id);
           const pendingDraft = pendingDraftsByEventId[event.id] ?? null;
           const hasPendingDraft = pendingDraft !== null;
+          const isCancelled = eventDetail.status === 'cancelled' || cancelledEventIds.has(event.id);
+          const isCancelledInActiveTab = isCancelled && query.status !== 'cancelled';
 
           return (
             <TableRow key={event.id} className={`align-middle transition-colors duration-150 hover:bg-gray-100 ${hasPendingDraft ? 'bg-amber-50/35' : ''}`}>
               <TableCell className="max-w-[200px]">
                 <div className="flex min-w-0 items-center gap-2">
+                  {isCancelled && (
+                    <span title={refreshT('cancelled')} className="shrink-0 text-red-600">
+                      <CircleSlash className="size-4" />
+                      <span className="sr-only">{refreshT('cancelled')}</span>
+                    </span>
+                  )}
                   {hasPendingDraft && <span title={t('updateSuggestion.pendingDraft')} className="size-1.5 shrink-0 rounded-full bg-amber-500" />}
                   <Link href={`/${locale}/e/${event.slug}`} prefetch={false} className="block min-w-0 truncate text-sm font-medium text-gray-900 hover:underline">
                     {event.name}
@@ -112,17 +124,21 @@ export function AdminEventsTable({
               <TableCell align="right">
                 <div className="inline-flex items-center justify-end gap-1">
                   {hasPendingDraft && (
-                    <TableActionButton onClick={() => onReview(event.id)} title={t('updateSuggestion.reviewPendingDraft')} tone="warning">
+                    <TableActionButton onClick={() => onReview(event.id)} disabled={isCancelledInActiveTab} title={t('updateSuggestion.reviewPendingDraft')} tone="warning">
                       <Eye className="size-4" strokeWidth={1.5} />
                     </TableActionButton>
                   )}
-                  <TableActionButton onClick={() => onGenerateDraft(eventDetail)} disabled={!event.websiteUrl || isGeneratingDraft || hasPendingDraft} title={hasPendingDraft ? t('updateSuggestion.reviewPendingDraft') : event.websiteUrl ? t('updateSuggestion.button') : t('updateSuggestion.missingUrl')}>
+                  <TableActionButton
+                    onClick={() => onGenerateDraft(eventDetail)}
+                    disabled={!event.websiteUrl || isGeneratingDraft || hasPendingDraft || isCancelledInActiveTab}
+                    title={hasPendingDraft ? t('updateSuggestion.reviewPendingDraft') : event.websiteUrl ? t('updateSuggestion.button') : t('updateSuggestion.missingUrl')}
+                  >
                     <RefreshCw className={`size-4 ${isGeneratingDraft ? 'animate-spin' : ''}`} strokeWidth={1.5} />
                   </TableActionButton>
-                  <TableActionButton onClick={() => onEdit(eventDetail)} title={t('edit.button')}>
+                  <TableActionButton onClick={() => onEdit(eventDetail)} disabled={isCancelledInActiveTab} title={t('edit.button')}>
                     <TextCursor className="size-4" strokeWidth={1.5} />
                   </TableActionButton>
-                  <TableActionButton onClick={() => onDelete(eventDetail)} disabled={isDeleting} title={t('delete.button')} tone="destructive">
+                  <TableActionButton onClick={() => onDelete(eventDetail)} disabled={isDeleting || isCancelledInActiveTab} title={t('delete.button')} tone="destructive">
                     <Trash2 className="size-4" strokeWidth={1.5} />
                   </TableActionButton>
                 </div>

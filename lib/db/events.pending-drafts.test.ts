@@ -13,7 +13,7 @@ vi.mock('@/lib/supabase/server', () => ({
   createAdminClient: () => ({
     rpc: mocks.rpc,
     from: () => ({
-      select: () => ({ in: mocks.adminIn }),
+      select: () => ({ in: () => ({ eq: mocks.adminIn }) }),
     }),
   }),
 }));
