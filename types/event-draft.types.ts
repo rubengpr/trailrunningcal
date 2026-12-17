@@ -23,6 +23,12 @@ export type EventRefreshResult =
   | { kind: 'draft'; draft: EventDraft }
   | { kind: 'cancelled' };
 
+export interface EventRefreshContext {
+  eventName: string;
+  year: number;
+  latestRaceDate: string | null;
+}
+
 export interface EventDraftRow {
   id: string;
   event_id: string;

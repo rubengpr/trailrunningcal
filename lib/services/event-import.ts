@@ -1,3 +1,4 @@
+import type { EventRefreshContext } from '@/types/event-draft.types';
 import type { OpenRouterScrapeModelId } from '@/lib/integrations/openrouter/scrape-models';
 import { extractFromMarkdown } from '@/lib/integrations/openrouter/service';
 import { scrapePage } from '@/lib/integrations/spider-cloud/service';
@@ -50,7 +51,7 @@ export async function processCrawlSiteExtract(input: {
   url: string;
   model: OpenRouterScrapeModelId;
   skipDuplicateCheck?: boolean;
-  cancellationCheck?: { eventName: string; year: number };
+  refreshContext?: EventRefreshContext;
 }): Promise<EventImportResult> {
   if (!input.skipDuplicateCheck) {
     await checkDuplicateEvents([input.url]);
@@ -58,8 +59,8 @@ export async function processCrawlSiteExtract(input: {
 
   const crawl = await timeStep(() => crawlSite(input.url));
   const extract = await timeStep(() =>
-    input.cancellationCheck
-      ? extractFromMarkdown(crawl.result.markdown, input.model, input.cancellationCheck)
+    input.refreshContext
+      ? extractFromMarkdown(crawl.result.markdown, input.model, input.refreshContext)
       : extractFromMarkdown(crawl.result.markdown, input.model),
   );
 
@@ -69,7 +70,7 @@ export async function processCrawlSiteExtract(input: {
     event: extract.result.event,
     races: extract.result.races,
     errorMessage: extract.result.errorMessage,
-    ...(input.cancellationCheck && { cancelled: crawl.result.pageStats.successCount > 0 && extract.result.cancelled === true }),
+    ...(input.refreshContext && { cancelled: crawl.result.pageStats.successCount > 0 && extract.result.cancelled === true }),
     markdown: crawl.result.markdown,
     rawModelOutput: extract.result.rawModelOutput,
     usage: extract.result.usage,

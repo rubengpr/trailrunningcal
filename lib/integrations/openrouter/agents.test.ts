@@ -242,6 +242,7 @@ describe('manual refresh cancellation output', () => {
     const result = await runMarkdownAgent(clientWithOutput(output, finishReason), 'markdown', MODEL, {
       year: 2099,
       eventName: 'Trail Event',
+      latestRaceDate: null,
     });
     expect(result.cancelled).toBe(expected);
   });

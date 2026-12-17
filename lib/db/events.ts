@@ -720,6 +720,24 @@ export function toEventDetail({ event, races }: EventDetailRows): TrailEventDeta
   return buildEventDetail(toTrailEvent(event), races.map(toTrailEventRace));
 }
 
+export async function getLatestEventRaceDate(eventId: string): Promise<string | null> {
+  const { data, error } = await createAdminClient()
+    .from('races')
+    .select('date')
+    .eq('event_id', eventId)
+    .not('date', 'is', null)
+    .order('date', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (error) {
+    console.error('Failed to fetch latest event race date:', error);
+    throw new Error('Failed to fetch latest event race date');
+  }
+
+  return data?.date ?? null;
+}
+
 export async function getEventByIdForAdmin(
   eventId: string,
 ): Promise<TrailEventDetail | null> {

@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   processCrawlSiteExtract: vi.fn(),
   extractFromMarkdown: vi.fn(),
   getEventByIdForAdmin: vi.fn(),
+  getLatestEventRaceDate: vi.fn(),
   toEventDetail: vi.fn(),
   getPendingDraftByEventId: vi.fn(),
   getPendingDraftById: vi.fn(),
@@ -35,6 +36,7 @@ vi.mock('@/lib/integrations/openrouter/service', () => ({
 
 vi.mock('@/lib/db/events', () => ({
   getEventByIdForAdmin: mocks.getEventByIdForAdmin,
+  getLatestEventRaceDate: mocks.getLatestEventRaceDate,
   toEventDetail: mocks.toEventDetail,
 }));
 
@@ -182,6 +184,7 @@ describe('refreshEvent', () => {
   function setUpRefresh(): void {
     mocks.getPendingDraftByEventId.mockResolvedValue(null);
     mocks.getEventByIdForAdmin.mockResolvedValue(snapshot);
+    mocks.getLatestEventRaceDate.mockResolvedValue(null);
   }
 
   it('records an explicit cancellation using the event snapshot', async () => {
@@ -191,7 +194,7 @@ describe('refreshEvent', () => {
 
     await expect(refreshEvent(EVENT_ID)).resolves.toEqual({ kind: 'cancelled' });
     expect(mocks.processCrawlSiteExtract).toHaveBeenCalledWith(expect.objectContaining({
-      cancellationCheck: { eventName: 'Trail Event', year: 2099 },
+      refreshContext: { eventName: 'Trail Event', year: 2099, latestRaceDate: null },
     }));
     expect(mocks.completeEventRefresh).toHaveBeenCalledWith({
       eventId: EVENT_ID,
@@ -213,6 +216,27 @@ describe('refreshEvent', () => {
       expectedUpdatedAt: snapshot.event.updatedAt,
       draft: data,
     });
+  });
+
+  it('creates a draft for an already held edition newer than the stored one', async () => {
+    setUpRefresh();
+    const latestRaceDate = '2025-11-09';
+    mocks.getEventByIdForAdmin.mockResolvedValue({
+      ...snapshot,
+      dateRange: { startDate: latestRaceDate, endDate: latestRaceDate },
+    });
+    mocks.getLatestEventRaceDate.mockResolvedValue(latestRaceDate);
+    const data = { event: extractedEvent(), races: [extractedRace({ date: '2026-11-08' })] };
+    mocks.processCrawlSiteExtract.mockResolvedValue(importResult(data));
+    const result = { kind: 'draft', draft: draft(data) };
+    mocks.completeEventRefresh.mockResolvedValue(result);
+
+    await expect(refreshEvent(EVENT_ID)).resolves.toEqual(result);
+    expect(mocks.getLatestEventRaceDate).toHaveBeenCalledWith(EVENT_ID);
+    expect(mocks.processCrawlSiteExtract).toHaveBeenCalledWith(expect.objectContaining({
+      refreshContext: expect.objectContaining({ latestRaceDate }),
+    }));
+    expect(mocks.completeEventRefresh).toHaveBeenCalledWith(expect.objectContaining({ draft: data }));
   });
 
   it.each(['An old edition was cancelled', 'No new edition was announced'])(

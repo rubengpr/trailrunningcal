@@ -111,6 +111,39 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+describe('manual refresh edition dates', () => {
+  it('keeps already held races after the stored edition and excludes older or uncertain dates', async () => {
+    const client = clientWithCompletion('unused');
+    const historicalRace = race({ date: '2026-11-08' });
+    const extracted = {
+      ...result(event()),
+      races: [
+        race({ date: '2025-11-08' }),
+        race({ date: '2025-11-09' }),
+        historicalRace,
+        race({ date: '2026-02-30' }),
+        race({ date: null }),
+      ],
+    };
+    mocks.createOpenRouterClient.mockReturnValue(client);
+    mocks.runMarkdownAgent.mockResolvedValue(extracted);
+    mocks.franc.mockReturnValue('spa');
+
+    const output = await extractFromMarkdown(MARKDOWN, MODEL, {
+      eventName: 'Cursa de la Guineu',
+      year: 2026,
+      latestRaceDate: '2025-11-09',
+    });
+
+    expect(output.races).toEqual([historicalRace]);
+    expect(JSON.parse(output.rawModelOutput).races).toEqual([historicalRace]);
+    expect(output.errorMessage).toBeNull();
+
+    const ordinaryImport = await extractFromMarkdown(MARKDOWN, MODEL);
+    expect(ordinaryImport.races).not.toContainEqual(historicalRace);
+  });
+});
+
 describe('extractFromMarkdown description translation', () => {
   it('runs tier recovery before description checks', async () => {
     const client = clientWithCompletion('unused');

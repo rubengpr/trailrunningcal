@@ -1,3 +1,4 @@
+import type { EventRefreshContext } from '@/types/event-draft.types';
 import { MarkdownTooLongError, MarkdownTooShortError } from '@/lib/errors';
 import { traceAiWorkflow } from '@/lib/integrations/langfuse/tracing';
 import { createOpenRouterClient } from '@/lib/integrations/openrouter/client';
@@ -8,7 +9,7 @@ import {
 import type { OpenRouterServiceResult } from '@/lib/integrations/openrouter/agents';
 import { checkDescriptionLang } from '@/lib/integrations/openrouter/description-language';
 import { checkDescriptionFormat } from '@/lib/integrations/openrouter/description-format';
-import { filterFutureRaces } from '@/lib/integrations/openrouter/filter-future-races';
+import { filterRaceDates } from '@/lib/integrations/openrouter/filter-race-dates';
 import { recoverMissingRaceTiers } from '@/lib/integrations/openrouter/race-tier-recovery';
 import type {
   OpenRouterScrapeModelId,
@@ -30,7 +31,7 @@ function validateMarkdownLength(markdown: string): void {
 export async function extractFromMarkdown(
   markdown: string,
   model: OpenRouterScrapeModelId,
-  cancellationCheck?: { eventName: string; year: number },
+  refreshContext?: EventRefreshContext,
 ): Promise<OpenRouterServiceResult> {
   validateMarkdownLength(markdown);
   return traceAiWorkflow(
@@ -47,14 +48,14 @@ export async function extractFromMarkdown(
     },
     async () => {
       const client = createOpenRouterClient();
-      const result = cancellationCheck
-        ? await runMarkdownAgent(client, markdown, model, cancellationCheck)
+      const result = refreshContext
+        ? await runMarkdownAgent(client, markdown, model, refreshContext)
         : await runMarkdownAgent(client, markdown, model);
       if (result.cancelled) return result;
       const tierChecked = await recoverMissingRaceTiers(client, markdown, result);
       const languageChecked = await checkDescriptionLang(client, tierChecked);
       const formatChecked = await checkDescriptionFormat(client, languageChecked);
-      return filterFutureRaces(formatChecked);
+      return filterRaceDates(formatChecked, refreshContext?.latestRaceDate);
     },
   );
 }
@@ -80,7 +81,7 @@ export async function extractFromImages(
       const result = await runImagesAgent(client, images, model);
       const languageChecked = await checkDescriptionLang(client, result);
       const formatChecked = await checkDescriptionFormat(client, languageChecked);
-      return filterFutureRaces(formatChecked);
+      return filterRaceDates(formatChecked);
     },
   );
 }

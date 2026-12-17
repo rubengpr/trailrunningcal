@@ -2,7 +2,7 @@ import { OPENROUTER_SCRAPE_MODEL_IDS } from '@/lib/integrations/openrouter/scrap
 import type { OpenRouterScrapeModelId } from '@/lib/integrations/openrouter/scrape-models';
 import { extractFromMarkdown } from '@/lib/integrations/openrouter/service';
 import { processCrawlSiteExtract } from '@/lib/services/event-import';
-import { getEventByIdForAdmin, toEventDetail } from '@/lib/db/events';
+import { getEventByIdForAdmin, getLatestEventRaceDate, toEventDetail } from '@/lib/db/events';
 import {
   acceptEventDraft as acceptDraftInDb,
   completeEventRefresh,
@@ -87,6 +87,7 @@ export async function generateEventDraft(eventId: string): Promise<EventDraft> {
 
 export async function refreshEvent(eventId: string): Promise<EventRefreshResult> {
   const { detail, websiteUrl } = await getRefreshableEvent(eventId);
+  const latestRaceDate = await getLatestEventRaceDate(eventId);
   const today = new Date().toISOString().slice(0, 10);
   const { startDate, endDate } = detail.dateRange;
   // The admin detail selects the next published edition, or the latest past one.
@@ -99,7 +100,7 @@ export async function refreshEvent(eventId: string): Promise<EventRefreshResult>
     url: websiteUrl,
     model: DEFAULT_EVENT_DRAFT_MODEL,
     skipDuplicateCheck: true,
-    cancellationCheck: { eventName: detail.event.name, year },
+    refreshContext: { eventName: detail.event.name, year, latestRaceDate },
   });
 
   if (!result.cancelled && (!result.event || !result.races.length || result.errorMessage)) {
