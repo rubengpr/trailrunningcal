@@ -62,6 +62,17 @@ describe('conversation history in the weather UI', () => {
     });
   });
 
+  it('shows tool errors separately from failed messages', () => {
+    render(<WeatherForm conversationId={conversation.id} messages={[
+      ...previousMessages,
+      { ...previousMessages[0], id: 'retry', status: 'failed' },
+    ]} />);
+
+    expect(screen.getAllByText('tool.count')).toHaveLength(1);
+    expect(screen.getByText('tool.errors.weather_unavailable')).toBeTruthy();
+    expect(screen.getAllByText('requestFailed')).toHaveLength(1);
+  });
+
   it('blocks another send while a previously saved question is pending', () => {
     render(<WeatherForm conversationId={conversation.id} messages={[{ ...previousMessages[0], status: 'pending' }]} />);
     expect((screen.getByRole('button', { name: 'sending' }) as HTMLButtonElement).disabled).toBe(true);
