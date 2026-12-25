@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { useMemo, useState } from 'react';
 import {
   Download,
@@ -160,6 +161,31 @@ export const sponsorDashboardMockData: Record<Campaign, SponsorDashboardData> = 
 interface SponsorDashboardProps {
   data?: Record<Campaign, SponsorDashboardData>;
   locale: Locale;
+}
+
+function SponsorDashboardSection({
+  title,
+  subtitle,
+  controls,
+  children,
+}: {
+  title: string;
+  subtitle: string;
+  controls?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section className="mt-3 rounded-2xl border border-stone-200 bg-stone-50 p-4 shadow-sm md:p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-base font-semibold tracking-tight">{title}</h2>
+          <p className="mt-1 text-xs text-stone-500">{subtitle}</p>
+        </div>
+        {controls}
+      </div>
+      {children}
+    </section>
+  );
 }
 
 export function SponsorDashboard({
@@ -341,12 +367,10 @@ export function SponsorDashboard({
           period={period}
         />
 
-        <section className="mt-3 rounded-2xl border border-stone-200 bg-stone-50 p-4 shadow-sm md:p-5">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h2 className="text-base font-semibold tracking-tight">{t('audience.title')}</h2>
-              <p className="mt-1 text-xs text-stone-500">{t(`audience.source.${audienceView}`)}</p>
-            </div>
+        <SponsorDashboardSection
+          title={t('audience.title')}
+          subtitle={t(`audience.source.${audienceView}`)}
+          controls={
             <DashboardSelect
               label={t('audience.groupBy')}
               value={audienceView}
@@ -356,8 +380,8 @@ export function SponsorDashboard({
                 { value: 'region', label: t('audience.region') },
               ]}
             />
-          </div>
-
+          }
+        >
           <DistributionChart
             key={audienceView}
             days={days}
@@ -370,14 +394,12 @@ export function SponsorDashboard({
             locale={locale}
             tooltipWidth="wide"
           />
-        </section>
+        </SponsorDashboardSection>
 
-        <section className="mt-3 rounded-2xl border border-stone-200 bg-stone-50 p-4 shadow-sm md:p-5">
-          <div>
-            <h2 className="text-base font-semibold tracking-tight">{t('device.title')}</h2>
-            <p className="mt-1 text-xs text-stone-500">{t('device.source')}</p>
-          </div>
-
+        <SponsorDashboardSection
+          title={t('device.title')}
+          subtitle={t('device.source')}
+        >
           <DistributionChart
             days={days}
             distributions={deviceDistribution}
@@ -388,14 +410,12 @@ export function SponsorDashboard({
             summary={t('device.summary')}
             locale={locale}
           />
-        </section>
+        </SponsorDashboardSection>
 
-        <section className="mt-3 rounded-2xl border border-stone-200 bg-stone-50 p-4 shadow-sm md:p-5">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h2 className="text-base font-semibold tracking-tight">{t('breakdown.title')}</h2>
-              <p className="mt-1 text-xs text-stone-500">{t('breakdown.summary')}</p>
-            </div>
+        <SponsorDashboardSection
+          title={t('breakdown.title')}
+          subtitle={t('breakdown.summary')}
+          controls={
             <DashboardSelect
               label={t('breakdown.view')}
               value={breakdownView}
@@ -405,8 +425,8 @@ export function SponsorDashboard({
                 { value: 'device', label: t('breakdown.device') },
               ]}
             />
-          </div>
-
+          }
+        >
           <div className="mt-4 grid items-center gap-5 sm:grid-cols-[10rem_1fr]">
             <div
               aria-label={t('breakdown.chartSummary', { view: t(`breakdown.${breakdownView}`) })}
@@ -435,7 +455,7 @@ export function SponsorDashboard({
               ))}
             </div>
           </div>
-        </section>
+        </SponsorDashboardSection>
       </div>
       {isPreviewOpen && campaign === 'banner' ? (
         <ImagePreviewModal
