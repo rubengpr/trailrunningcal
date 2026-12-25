@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import type { PointerEvent } from 'react';
+import { useChartHover } from '@/hooks/use-chart-hover';
+import { formatChartDate, SponsorChartTooltip } from '@/components/sponsors/sponsor-chart-tooltip';
 import { useTranslations } from 'next-intl';
 import type { Locale } from '@/i18n';
 import type { ReportingPeriod, SponsorDashboardDay } from '@/types/sponsor-dashboard.types';
@@ -14,12 +14,6 @@ interface SponsorPerformanceChartProps {
   days: SponsorDashboardDay[];
   locale: Locale;
   period: ReportingPeriod;
-}
-
-function formatDate(date: string, locale: Locale) {
-  return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(
-    new Date(`${date}T12:00:00`),
-  );
 }
 
 function getMonthTicks(days: SponsorDashboardDay[], locale: Locale) {
@@ -67,7 +61,7 @@ export function SponsorPerformanceChart({
   period,
 }: SponsorPerformanceChartProps) {
   const t = useTranslations('sponsorDashboard');
-  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const { activeIndex, onPointerMove, onPointerLeave } = useChartHover(days.length);
   const chart = getChart(days);
   const monthTicks = period === 'all' ? getMonthTicks(days, locale) : [];
   const activeDay = activeIndex === null ? null : days[activeIndex];
@@ -79,18 +73,11 @@ export function SponsorPerformanceChart({
     : (CHART_HEIGHT - CHART_INSET - (activeDay.impressions / chart.maximum) *
       (CHART_HEIGHT - CHART_INSET * 2)) / CHART_HEIGHT * 100;
   const summary = t('chart.summary', {
-    start: formatDate(days[0]?.date ?? '', locale),
-    end: formatDate(days.at(-1)?.date ?? '', locale),
+    start: formatChartDate(days[0]?.date ?? '', locale),
+    end: formatChartDate(days.at(-1)?.date ?? '', locale),
     impressions: new Intl.NumberFormat(locale).format(impressions),
     uniqueUsers: new Intl.NumberFormat(locale).format(uniqueUsers),
   });
-  const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
-    const bounds = event.currentTarget.getBoundingClientRect();
-    if (bounds.width === 0) return;
-    const ratio = Math.min(Math.max((event.clientX - bounds.left) / bounds.width, 0), 1);
-    setActiveIndex(Math.round(ratio * (days.length - 1)));
-  };
-
   return (
     <section className="mt-3 rounded-2xl border border-stone-200 bg-stone-50 p-4 shadow-sm md:p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -110,8 +97,8 @@ export function SponsorPerformanceChart({
         aria-label={summary}
         className="relative h-56 overflow-hidden md:h-64"
         role="img"
-        onPointerLeave={() => setActiveIndex(null)}
-        onPointerMove={handlePointerMove}
+        onPointerLeave={onPointerLeave}
+        onPointerMove={onPointerMove}
       >
         <svg aria-hidden="true" className="h-full w-full" preserveAspectRatio="none" viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}>
           <defs>
@@ -137,8 +124,8 @@ export function SponsorPerformanceChart({
             </span>
           )) : (
             <>
-              <span className="absolute bottom-2 left-24">{formatDate(days[0]?.date ?? '', locale)}</span>
-              <span className="absolute bottom-2 right-3">{formatDate(days.at(-1)?.date ?? '', locale)}</span>
+              <span className="absolute bottom-2 left-24">{formatChartDate(days[0]?.date ?? '', locale)}</span>
+              <span className="absolute bottom-2 right-3">{formatChartDate(days.at(-1)?.date ?? '', locale)}</span>
             </>
           )}
         </div>
@@ -146,15 +133,17 @@ export function SponsorPerformanceChart({
           <div className="pointer-events-none absolute inset-0">
             <span className="absolute inset-y-0 w-px bg-stone-950/35" style={{ left: `${activeX}%` }} />
             <span className="absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-stone-50 bg-stone-950" style={{ left: `${activeX}%`, top: `${activeY}%` }} />
-            <div className={`absolute top-3 w-44 rounded-lg border border-stone-200 bg-white p-3 text-xs shadow-md ${activeX > 78 ? '-translate-x-full' : activeX < 22 ? '' : '-translate-x-1/2'}`} style={{ left: `${activeX}%` }}>
-              <p className="text-stone-500">{formatDate(activeDay.date, locale)}</p>
-              <dl className="mt-2 space-y-1 border-t border-stone-100 pt-2">
-                <div className="flex justify-between gap-4"><dt>{t('metrics.impressions')}</dt><dd>{new Intl.NumberFormat(locale).format(activeDay.impressions)}</dd></div>
-                <div className="flex justify-between gap-4"><dt>{t('metrics.uniqueUsers')}</dt><dd>{new Intl.NumberFormat(locale).format(activeDay.uniqueUsers)}</dd></div>
-                <div className="flex justify-between gap-4"><dt>{t('metrics.clicks')}</dt><dd>{new Intl.NumberFormat(locale).format(activeDay.clicks)}</dd></div>
-                <div className="flex justify-between gap-4"><dt>{t('metrics.ctr')}</dt><dd>{((activeDay.clicks / activeDay.impressions) * 100).toFixed(2)}%</dd></div>
-              </dl>
-            </div>
+            <SponsorChartTooltip
+              date={activeDay.date}
+              locale={locale}
+              x={activeX}
+              align={activeX > 78 ? 'end' : activeX < 22 ? 'start' : 'center'}
+            >
+              <div className="flex justify-between gap-4"><dt>{t('metrics.impressions')}</dt><dd>{new Intl.NumberFormat(locale).format(activeDay.impressions)}</dd></div>
+              <div className="flex justify-between gap-4"><dt>{t('metrics.uniqueUsers')}</dt><dd>{new Intl.NumberFormat(locale).format(activeDay.uniqueUsers)}</dd></div>
+              <div className="flex justify-between gap-4"><dt>{t('metrics.clicks')}</dt><dd>{new Intl.NumberFormat(locale).format(activeDay.clicks)}</dd></div>
+              <div className="flex justify-between gap-4"><dt>{t('metrics.ctr')}</dt><dd>{((activeDay.clicks / activeDay.impressions) * 100).toFixed(2)}%</dd></div>
+            </SponsorChartTooltip>
           </div>
         ) : null}
       </div>
