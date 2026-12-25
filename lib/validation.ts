@@ -35,10 +35,18 @@ export function validateField<T = string>(
 
 export function normalizeUrl(url: string): string {
     const trimmed = url.trim();
-    if (!trimmed.startsWith('http://') && !trimmed.startsWith('https://')) {
-        return `https://${trimmed}`;
+    // Keep explicit schemes intact for validation, while allowing host:port.
+    if (/^[a-z][a-z\d+.-]*:(?!\d+(?:[/?#]|$))/i.test(trimmed)) return trimmed;
+    return `https://${trimmed}`;
+}
+
+export function isHttpUrl(value: string): boolean {
+    try {
+        const { protocol } = new URL(value);
+        return protocol === 'http:' || protocol === 'https:';
+    } catch {
+        return false;
     }
-    return trimmed;
 }
 
 export const ValidationRules = {
@@ -90,22 +98,7 @@ export const ValidationRules = {
     }),
 
     validUrl: (errorMessage: string): ValidationRule<string> => ({
-        validate: (value: string) => {
-            const trimmed = value.trim();
-            if (!trimmed) return false;
-
-            let normalized = trimmed;
-            if (!trimmed.startsWith('http://') && !trimmed.startsWith('https://')) {
-                normalized = `https://${trimmed}`;
-            }
-
-            try {
-                const url = new URL(normalized);
-                return url.protocol === 'http:' || url.protocol === 'https:';
-            } catch {
-                return false;
-            }
-        },
+        validate: (value: string) => isHttpUrl(normalizeUrl(value)),
         errorMessage,
     }),
 

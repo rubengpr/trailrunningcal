@@ -1,3 +1,4 @@
+import { isHttpUrl } from '@/lib/validation';
 import type { DistanceGroup } from '@/lib/constants';
 
 export function getUniqueDistances<T extends { distanceKm: number }>(distances: readonly T[]): T[] {
@@ -34,12 +35,5 @@ export function normalizeRaceName(name: unknown): string | null {
 
 export function isValidResultsUrl(value: string): boolean {
   const trimmed = value.trim();
-  if (trimmed.length === 0 || trimmed.length > 500) return false;
-
-  try {
-    const url = new URL(trimmed);
-    return url.protocol === 'http:' || url.protocol === 'https:';
-  } catch {
-    return false;
-  }
+  return trimmed.length <= 500 && isHttpUrl(trimmed);
 }

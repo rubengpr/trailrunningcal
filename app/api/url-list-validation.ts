@@ -1,5 +1,5 @@
 import { ValidationError } from '@/lib/errors';
-import { normalizeUrl } from '@/lib/validation';
+import { isHttpUrl, normalizeUrl } from '@/lib/validation';
 
 export interface SkippedUrl {
   url: string;
@@ -29,10 +29,9 @@ export function validateAndNormalizeUrls(urls: string[]): ValidatedUrls {
   for (const raw of urls) {
     if (typeof raw !== 'string' || raw.trim().length === 0) continue;
     const normalized = normalizeUrl(raw.trim());
-    try {
-      new URL(normalized);
+    if (isHttpUrl(normalized)) {
       validUrls.push(normalized);
-    } catch {
+    } else {
       invalidSkips.push({ url: raw.trim(), reason: 'invalidUrl' });
     }
   }

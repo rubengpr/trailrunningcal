@@ -1,3 +1,4 @@
+import { isHttpUrl } from '@/lib/validation';
 import { ValidationError } from '@/lib/errors';
 import type { OrganizerInput } from '@/types/organizer-input.types';
 
@@ -5,11 +6,7 @@ export type { OrganizerInput } from '@/types/organizer-input.types';
 
 function validateOptionalUrl(value: unknown): void {
   if (value === undefined || value === null || value === '') return;
-  if (typeof value !== 'string')
-    throw new ValidationError('Invalid input', 400);
-  try {
-    new URL(value);
-  } catch {
+  if (typeof value !== 'string' || !isHttpUrl(value)) {
     throw new ValidationError('Invalid input', 400);
   }
 }

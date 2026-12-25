@@ -6,6 +6,10 @@ describe('parseDraftCreateInput', () => {
     expect(() => parseDraftCreateInput({ batchItemId })).toThrow('Invalid batch item ID');
   });
 
+  it('requires web links for draft sources', () => {
+    expect(() => parseDraftCreateInput({ sourceUrl: 'file:///event' })).toThrow('Invalid source URL');
+  });
+
   it('allows drafts without a batch item', () => {
     expect(parseDraftCreateInput({}).batchItemId).toBeNull();
   });

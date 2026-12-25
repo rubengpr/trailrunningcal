@@ -244,6 +244,14 @@ describe('ValidationRules', () => {
       expect(rule.validate('http://')).toBe(false); // Incomplete URL
     });
 
+    it('preserves web schemes and host ports while rejecting non-web schemes', () => {
+      const rule = ValidationRules.validUrl('Invalid URL');
+      expect(normalizeUrl('HTTPS://example.com')).toBe('HTTPS://example.com');
+      expect(normalizeUrl('example.com:8080/path')).toBe('https://example.com:8080/path');
+      expect(rule.validate('ftp://example.com')).toBe(false);
+      expect(rule.validate('mailto:info@example.com')).toBe(false);
+    });
+
     it('should handle complex URLs', () => {
       const rule = ValidationRules.validUrl('Invalid URL');
       expect(rule.validate('https://example.com/path?query=value')).toBe(true);

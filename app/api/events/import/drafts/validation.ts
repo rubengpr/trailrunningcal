@@ -1,3 +1,4 @@
+import { isHttpUrl } from '@/lib/validation';
 import { assertRequestBody, parseUuidParam, ValidationError } from '@/app/api/request-validation';
 
 export function parseDraftCreateInput(body: unknown): {
@@ -6,9 +7,8 @@ export function parseDraftCreateInput(body: unknown): {
 } {
   assertRequestBody(body);
   const { sourceUrl, batchItemId } = body;
-  if (sourceUrl !== undefined && sourceUrl !== null && typeof sourceUrl !== 'string') throw new ValidationError('Invalid source URL', 400);
-  if (typeof sourceUrl === 'string') {
-    try { new URL(sourceUrl); } catch { throw new ValidationError('Invalid source URL', 400); }
+  if (sourceUrl != null && (typeof sourceUrl !== 'string' || !isHttpUrl(sourceUrl))) {
+    throw new ValidationError('Invalid source URL', 400);
   }
   if (batchItemId != null && typeof batchItemId !== 'string') {
     throw new ValidationError('Invalid batch item ID', 400);

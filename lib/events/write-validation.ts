@@ -1,3 +1,4 @@
+import { isHttpUrl } from '@/lib/validation';
 import { ValidationError } from '@/lib/errors';
 import {
   isValidRaceTierDate,
@@ -67,12 +68,8 @@ function parseEvent(value: unknown): TrailEventAgentEvent {
   }
 
   const parsedWebsiteUrl = parseNullableString(websiteUrl);
-  if (parsedWebsiteUrl !== null) {
-    try {
-      new URL(parsedWebsiteUrl);
-    } catch {
-      throw new ValidationError('Invalid website URL format', 400);
-    }
+  if (parsedWebsiteUrl !== null && !isHttpUrl(parsedWebsiteUrl)) {
+    throw new ValidationError('Invalid website URL format', 400);
   }
 
   return {

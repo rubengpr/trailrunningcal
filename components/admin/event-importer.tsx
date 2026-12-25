@@ -57,7 +57,7 @@ import { triggerDownload } from '@/lib/utils/download';
 import { useLiveTimer } from '@/hooks/use-live-timer';
 import { useFileUpload } from '@/hooks/use-file-upload';
 
-import { normalizeUrl } from '@/lib/validation';
+import { isHttpUrl, normalizeUrl } from '@/lib/validation';
 import type { PageStats, ScrapeUsage } from '@/types/races-scrape-api.types';
 import type { EventImportBatchSnapshot, EventImportResult, EventImportStep, EventImportWorkflow } from '@/types/events-import-api.types';
 import type {
@@ -92,14 +92,7 @@ const RESEARCH_ERROR_TRANSLATION_KEYS: Record<string, string> = {
 };
 
 function isValidUrl(url: string): boolean {
-    const trimmed = url.trim();
-    if (!trimmed) return false;
-    try {
-        new URL(normalizeUrl(trimmed));
-        return true;
-    } catch {
-        return false;
-    }
+    return isHttpUrl(normalizeUrl(url));
 }
 
 interface ScrapeState {

@@ -62,6 +62,16 @@ function expectValidationError(
   expect(thrown).toMatchObject({ message, status: 400 });
 }
 
+describe('event website validation', () => {
+  it.each(['mailto:info@example.com', 'data:text/plain,event', 'ftp://example.com'])(
+    'rejects non-web links like %s', (websiteUrl) => {
+      const input = { ...body([]), event: { name: 'Trail Event', websiteUrl } };
+      expectValidationError(() => parseEventInput(input), 'Invalid website URL format');
+      expectValidationError(() => parseEventPatchInput({ ...input, mode: 'update-races' }), 'Invalid website URL format');
+    },
+  );
+});
+
 describe('race date validation', () => {
   it.each([undefined, 'update-races', 'insert-races'] as const)(
     'validates dates for mode %s', (mode) => {

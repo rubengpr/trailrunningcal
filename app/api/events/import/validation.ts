@@ -4,7 +4,7 @@ import {
   assertRequestBody,
   ValidationError,
 } from '@/app/api/request-validation';
-import { normalizeUrl } from '@/lib/validation';
+import { isHttpUrl, normalizeUrl } from '@/lib/validation';
 import type { EventImportWorkflow } from '@/types/events-import-api.types';
 export { ValidationError };
 
@@ -45,9 +45,7 @@ export function parseImportUrl(
 
   const url = normalizeUrl(rawUrl);
 
-  try {
-    new URL(url);
-  } catch {
+  if (!isHttpUrl(url)) {
     throw new ValidationError('Invalid URL format', 400);
   }
 
