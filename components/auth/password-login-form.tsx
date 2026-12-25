@@ -8,44 +8,27 @@ import {
   validateEmail,
   validatePassword,
 } from '@/lib/auth/validation';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
 interface PasswordLoginFormProps extends React.ComponentPropsWithoutRef<'div'> {
-  title: string;
-  description: string;
-  emailLabel: string;
-  passwordLabel: string;
-  submitLabel: string;
-  loadingLabel: string;
-  invalidCredentialsError: string;
-  connectionError: string;
-  generalError: string;
-  emailValidationError: (key: string) => string;
-  passwordValidationError: (key: string) => string;
+  namespace: 'login' | 'admin.login';
   onAuthenticated: () => Promise<string | null>;
   passwordLabelRightContent?: ReactNode;
   footer?: ReactNode;
 }
 
 export function PasswordLoginForm({
-  title,
-  description,
-  emailLabel,
-  passwordLabel,
-  submitLabel,
-  loadingLabel,
-  invalidCredentialsError,
-  connectionError,
-  generalError,
-  emailValidationError,
-  passwordValidationError,
+  namespace,
   onAuthenticated,
   passwordLabelRightContent,
   footer,
   className,
   ...props
 }: PasswordLoginFormProps): React.ReactElement {
+  const t = useTranslations(namespace);
+  const authError = useTranslations('auth.errors');
   const [email, setEmail] = useState('');
   const [emailError, setEmailError] = useState('');
   const [password, setPassword] = useState('');
@@ -57,8 +40,8 @@ export function PasswordLoginForm({
     event.preventDefault();
     setError(null);
 
-    const validatedEmail = validateEmail(email, emailValidationError);
-    const validatedPassword = validatePassword(password, passwordValidationError, {
+    const validatedEmail = validateEmail(email, authError);
+    const validatedPassword = validatePassword(password, authError, {
       requireStrength: false,
     });
     setEmailError(validatedEmail ?? '');
@@ -82,17 +65,17 @@ export function PasswordLoginForm({
           caughtError.message.includes('Invalid login credentials') ||
           caughtError.message.includes('Email not confirmed')
         ) {
-          setError(invalidCredentialsError);
+          setError(t('errors.invalidCredentials'));
         } else if (
           caughtError.message === 'Failed to fetch' ||
           caughtError.message.toLowerCase().includes('fetch failed')
         ) {
-          setError(connectionError);
+          setError(authError('connectionError'));
         } else {
           setError(caughtError.message);
         }
       } else {
-        setError(generalError);
+        setError(authError('general'));
       }
     } finally {
       setIsLoading(false);
@@ -101,18 +84,18 @@ export function PasswordLoginForm({
 
   return (
     <div className={`flex flex-col gap-6${className ? ` ${className}` : ''}`} {...props}>
-      <FormCard title={title} description={description}>
+      <FormCard title={t('title')} description={t('description')}>
         <AuthForm
           onSubmit={handleSubmit}
           error={error}
-          submitLabel={submitLabel}
-          loadingLabel={loadingLabel}
+          submitLabel={t('submit')}
+          loadingLabel={t('loggingIn')}
           isLoading={isLoading}
           footer={footer}
         >
           <FormInput
             id="email"
-            label={emailLabel}
+            label={t('email')}
             type="email"
             value={email}
             onChange={(event) => {
@@ -124,7 +107,7 @@ export function PasswordLoginForm({
           />
           <FormInput
             id="password"
-            label={passwordLabel}
+            label={t('password')}
             type="password"
             value={password}
             onChange={(event) => {

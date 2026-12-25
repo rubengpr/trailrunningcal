@@ -10,28 +10,17 @@ export function LoginForm({
   ...props
 }: React.ComponentPropsWithoutRef<'div'>) {
   const t = useTranslations('login');
-  const authT = useTranslations('auth');
   const locale = useLocale();
   const router = useRouter();
 
   const handleAuthenticated = async (): Promise<string | null> => {
-      router.push(`/${locale}/org/perfil`);
-      return null;
+    router.push(`/${locale}/org/perfil`);
+    return null;
   };
 
   return (
     <PasswordLoginForm
-      title={t('title')}
-      description={t('description')}
-      emailLabel={t('email')}
-      passwordLabel={t('password')}
-      submitLabel={t('submit')}
-      loadingLabel={t('loggingIn')}
-      invalidCredentialsError={t('errors.invalidCredentials')}
-      connectionError={authT('errors.connectionError')}
-      generalError={authT('errors.general')}
-      emailValidationError={(key) => authT(`errors.${key}`)}
-      passwordValidationError={(key) => authT(`errors.${key}`)}
+      namespace="login"
       onAuthenticated={handleAuthenticated}
       passwordLabelRightContent={
         <Link
