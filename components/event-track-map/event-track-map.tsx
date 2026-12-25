@@ -676,7 +676,7 @@ function ResolvedEventTrackMap({
     toggleFullscreen();
   };
 
-  const mapContent = hasError ? (
+  const mapContent = (
     <div
       className={`relative h-full w-full bg-stone-100 ${
         isFullscreen
@@ -685,48 +685,26 @@ function ResolvedEventTrackMap({
       }`}
       data-map-fullscreen={isFullscreen ? 'true' : undefined}
       data-map-preview={!isFullscreen ? 'true' : undefined}
+      data-rotation-hint-visible={!hasError && showRotationHint ? 'true' : undefined}
+      data-terrain-status={hasError ? undefined : terrainStatus}
+      data-terrain-controls={hasError ? undefined : String(terrainSupported)}
       data-event-track-map-root
     >
-      <ErrorMessage
-        title={errorTitle}
-        message={errorMessage}
-        showRetry={false}
-        className="h-full"
-      />
-      {isFullscreen ? (
-        <>
-          <FullscreenToggle
-            active
-            label={tMap('exitFullscreen')}
-            onToggle={handleFullscreenToggle}
-            terrainSupported={false}
-          />
-          {fullscreenProfile ? (
-            <FullscreenProfilePanel>{fullscreenProfile}</FullscreenProfilePanel>
-          ) : null}
-        </>
-      ) : null}
-    </div>
-  ) : (
-    <div
-      className={`relative h-full w-full bg-stone-100 ${
-        isFullscreen
-          ? 'event-track-map-fullscreen event-track-map-portal-fullscreen'
-          : ''
-      }`}
-      data-map-fullscreen={isFullscreen ? 'true' : undefined}
-      data-map-preview={!isFullscreen ? 'true' : undefined}
-      data-rotation-hint-visible={showRotationHint ? 'true' : undefined}
-      data-terrain-status={terrainStatus}
-      data-terrain-controls={terrainSupported ? 'true' : 'false'}
-      data-event-track-map-root
-    >
-      <div
-        ref={containerRef}
-        className="event-track-map h-full w-full"
-        data-testid="event-track-map"
-      />
-      {terrainSupported ? (
+      {hasError ? (
+        <ErrorMessage
+          title={errorTitle}
+          message={errorMessage}
+          showRetry={false}
+          className="h-full"
+        />
+      ) : (
+        <div
+          ref={containerRef}
+          className="event-track-map h-full w-full"
+          data-testid="event-track-map"
+        />
+      )}
+      {!hasError && terrainSupported ? (
         <>
           <RotationControls
             compassLabel={tMap('chooseRotationDirection')}
@@ -786,17 +764,15 @@ function ResolvedEventTrackMap({
           ) : null}
         </>
       ) : null}
-      <FullscreenToggle
-        active={isFullscreen}
-        label={
-          isFullscreen
-            ? tMap('exitFullscreen')
-            : tMap('enterFullscreen')
-        }
-        onToggle={handleFullscreenToggle}
-        terrainSupported={terrainSupported}
-      />
-      {!isFullscreen ? (
+      {(!hasError || isFullscreen) && (
+        <FullscreenToggle
+          active={isFullscreen}
+          label={isFullscreen ? tMap('exitFullscreen') : tMap('enterFullscreen')}
+          onToggle={handleFullscreenToggle}
+          terrainSupported={!hasError && terrainSupported}
+        />
+      )}
+      {!hasError && !isFullscreen ? (
         <MobilePreviewToggle
           label={tMap('openRouteFullscreen')}
           onToggle={() => {
@@ -806,17 +782,19 @@ function ResolvedEventTrackMap({
           }}
         />
       ) : null}
-      {is3D && showRotationHint ? (
+      {!hasError && is3D && showRotationHint ? (
         <RotationHint
           desktopLabel={tMap('rotateHintDesktop')}
           mobileLabel={tMap('rotateHintMobile')}
         />
       ) : null}
-      <TrackLegend
-        routes={routes}
-        fullscreen={isFullscreen}
-        offsetForHint={isFullscreen && is3D && showRotationHint}
-      />
+      {!hasError && (
+        <TrackLegend
+          routes={routes}
+          fullscreen={isFullscreen}
+          offsetForHint={isFullscreen && is3D && showRotationHint}
+        />
+      )}
       {isFullscreen && fullscreenProfile ? (
         <FullscreenProfilePanel>{fullscreenProfile}</FullscreenProfilePanel>
       ) : null}

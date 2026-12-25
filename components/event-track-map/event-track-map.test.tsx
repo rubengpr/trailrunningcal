@@ -952,7 +952,7 @@ describe('EventTrackMap', () => {
     mocks.addSource.mockImplementationOnce(() => {
       throw new Error('route setup failed');
     });
-    render(<EventTrackMap {...props} />);
+    render(<EventTrackMap {...props} fullscreenProfile={<span>Elevation</span>} />);
     const anchor = screen.getByTestId('event-track-map-anchor');
     const portalHost = document.querySelector(
       '[data-event-track-map-portal]',
@@ -962,11 +962,15 @@ describe('EventTrackMap', () => {
     act(() => mocks.handlers.get('load')?.());
 
     await waitFor(() => expect(screen.getByText('Map failed')).toBeDefined());
+    expect(screen.getByText('Elevation')).toBeDefined();
+    expect(portalHost.querySelector('[data-terrain-controls]')).toBeNull();
     expect(portalHost.parentElement).toBe(document.body);
     expect(document.body.style.overflow).toBe('hidden');
 
     fireEvent.click(screen.getByTestId('event-track-map-fullscreen-toggle'));
 
+    expect(screen.queryByTestId('event-track-map-fullscreen-toggle')).toBeNull();
+    expect(screen.queryByText('Elevation')).toBeNull();
     expect(portalHost.parentElement).toBe(anchor);
     expect(document.body.style.overflow).toBe('');
     expect(document.body.style.position).toBe('');
