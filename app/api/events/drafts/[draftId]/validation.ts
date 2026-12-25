@@ -18,14 +18,7 @@ export function parseDraftData(data: unknown): EventDraftData {
     races: Array.isArray(races)
       ? races.map((race) =>
           typeof race === 'object' && race !== null
-            ? {
-                ...race,
-                tiers: Array.isArray(
-                  (race as Record<string, unknown>).tiers,
-                )
-                  ? (race as Record<string, unknown>).tiers
-                  : [],
-              }
+            ? { tiers: [], ...race }
             : race,
         )
       : races,

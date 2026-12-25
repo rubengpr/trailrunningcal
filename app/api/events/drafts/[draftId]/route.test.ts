@@ -137,6 +137,15 @@ describe('PATCH /api/events/drafts/[draftId]', () => {
     expect(mocks.updateEventDraft).toHaveBeenCalledWith(DRAFT_ID, draftData);
   });
 
+  it.each([null, 'free', { priceEur: 30 }])('rejects malformed tiers %j before updating', async (tiers) => {
+    const data = { ...draftData, races: [{ ...draftData.races[0], tiers }] };
+    const response = await PATCH(request({ action: 'update', data }), context);
+
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toEqual({ error: 'Invalid tiers' });
+    expect(mocks.updateEventDraft).not.toHaveBeenCalled();
+  });
+
   it('dispatches reject', async () => {
     const rejectedDraft = { ...pendingDraft, status: 'rejected' as const };
     mocks.rejectEventDraft.mockResolvedValue(rejectedDraft);
