@@ -2,6 +2,7 @@
 
 import { useTranslations, useLocale } from 'next-intl';
 import { useRouter } from 'next/navigation';
+import { hasAdminAccess } from '@/lib/api/me';
 import { PasswordLoginForm } from '@/components/auth/password-login-form';
 
 export function AdminLoginForm({
@@ -13,9 +14,7 @@ export function AdminLoginForm({
   const router = useRouter();
 
   const handleAuthenticated = async (): Promise<string | null> => {
-    const checkRes = await fetch('/api/me', { credentials: 'include' });
-    const { data: { isAdmin } } = (await checkRes.json()) as { data: { isAdmin: boolean } };
-    if (isAdmin) {
+    if (await hasAdminAccess()) {
       router.push(`/${locale}/admin/eventos/activos`);
       return null;
     }

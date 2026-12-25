@@ -72,7 +72,7 @@ export function PasswordLoginForm({
         ) {
           setError(authError('connectionError'));
         } else {
-          setError(caughtError.message);
+          setError(authError('general'));
         }
       } else {
         setError(authError('general'));
