@@ -12,7 +12,7 @@ export async function GET(
     await requireAdmin();
 
     const { batchId } = await params;
-    const parsedBatchId = parseUuidParam(batchId, 'Invalid batch ID');
+    const parsedBatchId = parseUuidParam(batchId, 'batch ID');
 
     const data = await getBatchStatus(parsedBatchId);
 

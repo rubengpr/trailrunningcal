@@ -12,7 +12,7 @@ export async function GET(
   try {
     await requireAdmin();
     const { batchId } = await params;
-    const id = parseUuidParam(batchId, 'Invalid batch ID');
+    const id = parseUuidParam(batchId, 'batch ID');
     const data = await getEventUpdateBatchStatus(id);
     if (!data) return NextResponse.json({ error: 'Batch not found' }, { status: 404 });
     return NextResponse.json({ success: true, data });

@@ -41,6 +41,23 @@ describe('GET /api/events/import/drafts/[draftId]/publication', () => {
     await expect(response.json()).resolves.toEqual({ success: true, data });
   });
 
+  it('matches uppercase UUIDs against canonical database IDs', async () => {
+    mocks.getDraftPublicationStatus.mockResolvedValue({ job: { draftId: DRAFT_ID } });
+    const response = await GET(new Request(`http://localhost?jobId=${JOB_ID.toUpperCase()}`), {
+      params: Promise.resolve({ draftId: DRAFT_ID.toUpperCase() }),
+    });
+
+    expect(response.status).toBe(200);
+    expect(mocks.getDraftPublicationStatus).toHaveBeenCalledWith(JOB_ID);
+  });
+
+  it('returns a single validation message for invalid job IDs', async () => {
+    const response = await GET(new Request('http://localhost?jobId=invalid'), context);
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toEqual({ error: 'Invalid job ID' });
+    expect(mocks.getDraftPublicationStatus).not.toHaveBeenCalled();
+  });
+
   it('does not expose a job belonging to another draft', async () => {
     mocks.getDraftPublicationStatus.mockResolvedValue({
       job: { id: JOB_ID, draftId: 'another-draft', status: 'running' }, items: [],

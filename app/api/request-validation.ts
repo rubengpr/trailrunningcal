@@ -34,5 +34,5 @@ export function parseUuidParam(value: string, label: string): string {
     throw new ValidationError(`Invalid ${label}`, 400);
   }
 
-  return value;
+  return value.toLowerCase();
 }

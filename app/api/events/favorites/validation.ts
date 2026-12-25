@@ -1,19 +1,9 @@
 import { FAVORITE_EVENT_BATCH_SIZE } from '@/lib/constants';
 import {
   assertRequestBody,
+  parseUuidParam,
   ValidationError,
 } from '@/app/api/request-validation';
-
-const UUID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
-function parseEventId(value: string): string {
-  if (!UUID_PATTERN.test(value)) {
-    throw new ValidationError('Invalid event id', 400);
-  }
-
-  return value;
-}
 
 export function parseFavoriteEventIds(body: unknown): string[] {
   assertRequestBody(body);
@@ -33,7 +23,7 @@ export function parseFavoriteEventIds(body: unknown): string[] {
           throw new ValidationError('Invalid event id', 400);
         }
 
-        return parseEventId(eventId.trim());
+        return parseUuidParam(eventId.trim(), 'event id');
       }),
     ),
   );

@@ -17,7 +17,7 @@ export async function GET(
     await requireAdmin();
 
     const { itemId } = await params;
-    const parsedItemId = parseUuidParam(itemId, 'Invalid item ID');
+    const parsedItemId = parseUuidParam(itemId, 'item ID');
 
     const view = new URL(request.url).searchParams.get('view');
     if (view !== null && view !== 'artifacts') {
@@ -45,7 +45,7 @@ export async function PATCH(
     await requireAdmin();
 
     const { itemId } = await params;
-    const parsedItemId = parseUuidParam(itemId, 'Invalid item ID');
+    const parsedItemId = parseUuidParam(itemId, 'item ID');
     const input = parseEventInput(await parseJsonBody(request));
     const data = await updateItemResult(parsedItemId, input);
 
@@ -63,7 +63,7 @@ export async function POST(
     await requireAdmin();
 
     const { itemId } = await params;
-    const parsedItemId = parseUuidParam(itemId, 'Invalid item ID');
+    const parsedItemId = parseUuidParam(itemId, 'item ID');
     const data = await acceptItem(parsedItemId);
 
     return NextResponse.json({ success: true, data });

@@ -12,7 +12,7 @@ export async function POST(
   try {
     await requireAdmin();
     const { itemId } = await params;
-    const id = parseUuidParam(itemId, 'Invalid item ID');
+    const id = parseUuidParam(itemId, 'item ID');
     const data = await retryEventResearchItem(id);
     return NextResponse.json({ success: true, data }, { status: 202 });
   } catch (error) {

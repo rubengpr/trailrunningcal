@@ -13,8 +13,8 @@ export async function POST(
     await requireAdmin();
     const { batchId, itemId } = await params;
     const data = await retryEventUpdateBatchItem({
-      batchId: parseUuidParam(batchId, 'Invalid batch ID'),
-      itemId: parseUuidParam(itemId, 'Invalid item ID'),
+      batchId: parseUuidParam(batchId, 'batch ID'),
+      itemId: parseUuidParam(itemId, 'item ID'),
     });
     return NextResponse.json({ success: true, data }, { status: 202 });
   } catch (error) {

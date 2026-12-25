@@ -10,11 +10,11 @@ export async function GET(
 ): Promise<NextResponse> {
   try {
     await requireDraftAccess(request, 'read');
-    const draftId = parseUuidParam((await params).draftId, 'Invalid draft ID');
+    const draftId = parseUuidParam((await params).draftId, 'draft ID');
     const jobId = new URL(request.url).searchParams.get('jobId');
     if (!jobId) return NextResponse.json({ error: 'Job ID is required' }, { status: 400 });
 
-    const status = await getDraftPublicationStatus(parseUuidParam(jobId, 'Invalid job ID'));
+    const status = await getDraftPublicationStatus(parseUuidParam(jobId, 'job ID'));
     if (!status || status.job.draftId !== draftId) {
       return NextResponse.json({ error: 'Draft publication not found' }, { status: 404 });
     }
