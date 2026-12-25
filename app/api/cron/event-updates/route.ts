@@ -11,9 +11,9 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   try {
     requireCronSecret(request);
     const batchId = new URL(request.url).searchParams.get('batchId');
-    const data = batchId
-      ? await resumeEventUpdateBatch(parseUuidParam(batchId, 'Invalid batch ID'))
-      : await startEventUpdateBatch();
+    const data = batchId === null
+      ? await startEventUpdateBatch()
+      : await resumeEventUpdateBatch(parseUuidParam(batchId, 'batch ID'));
 
     return NextResponse.json({
       success: true,

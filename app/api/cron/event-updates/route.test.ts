@@ -16,7 +16,7 @@ import { GET } from './route';
 const originalCronSecret = process.env.CRON_SECRET;
 
 function request(secret?: string, batchId?: string): NextRequest {
-  const url = batchId
+  const url = batchId !== undefined
     ? `http://localhost/api/cron/event-updates?batchId=${batchId}`
     : 'http://localhost/api/cron/event-updates';
   return new Request(url, {
@@ -91,10 +91,12 @@ describe('GET /api/cron/event-updates', () => {
     expect(mocks.startEventUpdateBatch).not.toHaveBeenCalled();
   });
 
-  it('rejects an invalid batch id', async () => {
-    const response = await GET(request('test-cron-secret', 'bad-id'));
+  it.each(['', 'bad-id'])('rejects invalid batch id %j without starting a batch', async (batchId) => {
+    const response = await GET(request('test-cron-secret', batchId));
 
     expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toEqual({ error: 'Invalid batch ID' });
+    expect(mocks.startEventUpdateBatch).not.toHaveBeenCalled();
     expect(mocks.resumeEventUpdateBatch).not.toHaveBeenCalled();
   });
 
