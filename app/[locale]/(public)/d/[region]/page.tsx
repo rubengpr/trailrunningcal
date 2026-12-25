@@ -4,7 +4,6 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import type { Locale } from '@/i18n';
 import { generateMetadataFromOptions } from '@/lib/seo/meta-config';
 import { BASE_URL } from '@/lib/config';
-import { buildBreadcrumbJsonLd } from '@/lib/seo/json-ld';
 import { CategoryMapPage } from '@/components/layout/category-map-page';
 import {
   getCategoryPageData,
@@ -110,10 +109,6 @@ export default async function RegionPage({
       locale={locale}
       initialPage={eventsPage}
       scope={scope}
-      breadcrumbJsonLd={buildBreadcrumbJsonLd([
-        { name: calendarLabel, url: `${BASE_URL}/${locale}` },
-        { name: regionName, url: `${BASE_URL}${regionPath}` },
-      ])}
       heroBody={t('pageBody', { region: regionName })}
       heroTitleStart={t('heroTitleStart')}
       heroTitlePlace={regionName}
@@ -125,7 +120,7 @@ export default async function RegionPage({
       )}
       breadcrumbItems={[
         { name: calendarLabel, href: `/${locale}` },
-        { name: regionName },
+        { name: regionName, href: regionPath },
       ]}
       labels={labels}
       regionId={regionMatch.id}

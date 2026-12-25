@@ -6,19 +6,15 @@ import type {
   PublicEventPage,
   PublicEventScope,
 } from '@/types/public-events.types';
-import { buildFaqJsonLd, type FaqItem } from '@/lib/seo/json-ld';
+import { BASE_URL } from '@/lib/config';
+import { buildBreadcrumbJsonLd, buildFaqJsonLd, type FaqItem } from '@/lib/seo/json-ld';
 import { JsonLd } from '@/components/seo/json-ld';
 import { HeroSection } from '@/components/layout/hero-section';
 import { FaqSection } from '@/components/layout/faq-section';
 import { EventsExplorerClient } from '@/components/events-map/events-explorer-client';
 import type { RegionId } from '@/lib/geography/destinations';
 
-interface BreadcrumbItem {
-  name: string;
-  href?: string;
-}
-
-interface ChildLink {
+interface PageLink {
   name: string;
   href: string;
 }
@@ -27,17 +23,16 @@ interface CategoryMapPageProps {
   locale: Locale;
   initialPage: PublicEventPage;
   scope: PublicEventScope;
-  breadcrumbJsonLd: Record<string, unknown>;
   heroBody: string;
   heroTitleStart: string;
   heroTitlePlace: string;
   heroSubtitle?: string;
-  breadcrumbItems: BreadcrumbItem[];
+  breadcrumbItems: PageLink[];
   labels: MapPageLabels;
   showProvinceFilter?: boolean;
   showDistanceFilter?: boolean;
   regionId?: RegionId;
-  childLinks?: ChildLink[];
+  childLinks?: PageLink[];
   childLinksHeading?: string;
   contentSections?: FaqItem[];
   contentSectionsHeading?: string;
@@ -47,7 +42,6 @@ export async function CategoryMapPage({
   locale,
   initialPage,
   scope,
-  breadcrumbJsonLd,
   heroBody,
   heroTitleStart,
   heroTitlePlace,
@@ -64,6 +58,13 @@ export async function CategoryMapPage({
 }: CategoryMapPageProps) {
   const t = await getTranslations({ locale, namespace: 'landing' });
 
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd(
+    breadcrumbItems.map(({ name, href }) => ({ name, url: `${BASE_URL}${href}` })),
+  );
+  const visibleItems = breadcrumbItems.map((item, index) =>
+    index === breadcrumbItems.length - 1 ? { name: item.name } : item,
+  );
+
   return (
     <>
       <JsonLd data={breadcrumbJsonLd} />
@@ -72,7 +73,7 @@ export async function CategoryMapPage({
         titlePlace={heroTitlePlace}
         subtitle={heroSubtitle ?? heroBody ?? ''}
         ctaLabel={t('cta')}
-        breadcrumbItems={breadcrumbItems}
+        breadcrumbItems={visibleItems}
       />
       <div id="calendar" className="mx-auto w-full pt-6 pb-16 sm:pt-10 lg:pt-4 scroll-mt-18 sm:scroll-mt-20">
         <EventsExplorerClient

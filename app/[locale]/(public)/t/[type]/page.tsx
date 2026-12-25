@@ -8,7 +8,7 @@ import { getCategoryPageData } from '@/lib/content/category-page';
 import { CategoryMapPage } from '@/components/layout/category-map-page';
 import { getRaceCategoryConfig, isRaceCategorySlug } from '@/lib/races/race-types';
 import { generateMetadataFromOptions } from '@/lib/seo/meta-config';
-import { buildBreadcrumbJsonLd, type FaqItem } from '@/lib/seo/json-ld';
+import type { FaqItem } from '@/lib/seo/json-ld';
 
 export const revalidate = 86400;
 
@@ -72,17 +72,13 @@ export default async function TypePage({
       locale={locale}
       initialPage={eventsPage}
       scope={scope}
-      breadcrumbJsonLd={buildBreadcrumbJsonLd([
-        { name: calendarLabel, url: `${BASE_URL}/${locale}` },
-        { name: t('breadcrumb'), url: `${BASE_URL}${getTypePath(locale, config.slug)}` },
-      ])}
       heroBody={t('pageBody')}
       heroTitleStart={t('titleStart')}
       heroTitlePlace={t('titlePlace')}
       heroSubtitle={t('heroSubtitle')}
       breadcrumbItems={[
         { name: calendarLabel, href: `/${locale}` },
-        { name: t('breadcrumb') },
+        { name: t('breadcrumb'), href: getTypePath(locale, config.slug) },
       ]}
       labels={labels}
       contentSections={contentSections}

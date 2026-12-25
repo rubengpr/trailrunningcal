@@ -5,7 +5,6 @@ import type { Locale } from '@/i18n';
 import { generateMetadataFromOptions } from '@/lib/seo/meta-config';
 import { buildDestinationAlternateLinks } from '@/lib/geography/destinations';
 import { BASE_URL } from '@/lib/config';
-import { buildBreadcrumbJsonLd } from '@/lib/seo/json-ld';
 import { CategoryMapPage } from '@/components/layout/category-map-page';
 import {
   getCategoryPageData,
@@ -100,7 +99,7 @@ export default async function DestinationPage({
     ? null
     : {
         name: tGeography(destination.regionId),
-        path: getRegionPath(locale, destination.regionId),
+        href: getRegionPath(locale, destination.regionId),
       };
 
   return (
@@ -108,13 +107,6 @@ export default async function DestinationPage({
       locale={locale}
       initialPage={eventsPage}
       scope={scope}
-      breadcrumbJsonLd={buildBreadcrumbJsonLd([
-        { name: calendarLabel, url: `${BASE_URL}/${locale}` },
-        ...(regionCrumb
-          ? [{ name: regionCrumb.name, url: `${BASE_URL}${regionCrumb.path}` }]
-          : []),
-        { name: provinceName, url: `${BASE_URL}${destinationPath}` },
-      ])}
       heroBody={t('pageBody', { province: provinceName })}
       heroTitleStart={t('heroTitleStart')}
       heroTitlePlace={provinceName}
@@ -126,10 +118,8 @@ export default async function DestinationPage({
       )}
       breadcrumbItems={[
         { name: calendarLabel, href: `/${locale}` },
-        ...(regionCrumb
-          ? [{ name: regionCrumb.name, href: regionCrumb.path }]
-          : []),
-        { name: provinceName },
+        ...(regionCrumb ? [regionCrumb] : []),
+        { name: provinceName, href: destinationPath },
       ]}
       labels={labels}
       showProvinceFilter={false}
