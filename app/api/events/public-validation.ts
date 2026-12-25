@@ -1,3 +1,4 @@
+import { isValidIsoDate } from '@/lib/utils/date';
 import { ValidationError } from '@/lib/errors';
 import { DISTANCE_GROUPS, MONTH_INDICES } from '@/lib/constants';
 import { isValidProvince, PROVINCES } from '@/lib/geography/provinces';
@@ -14,7 +15,6 @@ import { MAX_PUBLIC_EVENTS_PAGE } from '@/lib/db/public-events-pagination';
 
 const DISTANCE_GROUP_SET = new Set<string>(DISTANCE_GROUPS);
 const MONTH_INDEX_SET = new Set<number>(MONTH_INDICES);
-const MAX_FILTER_VALUES = 20;
 // Every province in the catalogue is selectable in the public filter.
 const MAX_PROVINCE_FILTER_VALUES = PROVINCES.length;
 const MAX_PROVINCE_LENGTH = 100;
@@ -28,6 +28,7 @@ function parsePage(value: string | null): number {
 
   const page = Number(value);
   if (
+    !/^\d+$/.test(value) ||
     !Number.isSafeInteger(page) ||
     page < 1 ||
     page > MAX_PUBLIC_EVENTS_PAGE
@@ -43,12 +44,7 @@ function parseReferenceDate(value: string | null): string {
     return new Date().toISOString().slice(0, 10);
   }
 
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    throw new ValidationError('Invalid reference date', 400);
-  }
-
-  const parsed = new Date(`${value}T00:00:00.000Z`);
-  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) {
+  if (!isValidIsoDate(value)) {
     throw new ValidationError('Invalid reference date', 400);
   }
 
@@ -56,15 +52,16 @@ function parseReferenceDate(value: string | null): string {
 }
 
 function parseMonths(values: string[]): number[] {
-  const months = uniqueValues(values).map(Number);
-  if (
-    months.length > MAX_FILTER_VALUES ||
-    months.some((month) => !Number.isInteger(month) || !MONTH_INDEX_SET.has(month))
-  ) {
-    throw new ValidationError('Invalid month filter', 400);
+  const months = new Set<number>();
+  for (const value of values) {
+    const month = Number(value);
+    if (!/^\d+$/.test(value) || !MONTH_INDEX_SET.has(month)) {
+      throw new ValidationError('Invalid month filter', 400);
+    }
+    months.add(month);
   }
 
-  return months;
+  return [...months];
 }
 
 function parseProvinces(values: string[]): string[] {

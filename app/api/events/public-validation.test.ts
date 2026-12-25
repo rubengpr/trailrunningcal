@@ -10,7 +10,7 @@ function params(query = ''): URLSearchParams {
 describe('parsePublicEventPageRequest', () => {
   it('parses pagination, repeated filters, scopes, and reference date', () => {
     expect(parsePublicEventPageRequest(params(
-      'page=2&referenceDate=2026-08-06&month=0&month=11' +
+      'page=2&referenceDate=2026-08-06&month=0&month=00&month=11' +
       '&province=Girona&distance=20-30&type=ultra-trail' +
       '&scopeProvince=Girona&scopeType=marcha',
     ))).toEqual({

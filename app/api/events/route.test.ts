@@ -56,6 +56,20 @@ describe('GET /api/events', () => {
     });
   });
 
+  it.each([
+    ['month=', 'Invalid month filter'],
+    ['month=%20', 'Invalid month filter'],
+    ['month=1e1', 'Invalid month filter'],
+    ['page=0x10', 'Invalid page'],
+    ['referenceDate=0000-01-01', 'Invalid reference date'],
+  ])('rejects %s before querying events', async (query, error) => {
+    const response = await GET(request(`?${query}`));
+
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toEqual({ error });
+    expect(mocks.getUpcomingEventsPage).not.toHaveBeenCalled();
+  });
+
   it('returns 400 for invalid query parameters', async () => {
     const response = await GET(request('?page=0'));
 
