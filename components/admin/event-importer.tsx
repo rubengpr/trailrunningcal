@@ -1442,47 +1442,23 @@ export function EventImporter({ pendingEntries }: EventImporterProps) {
                     isDraftSaved={savedDraftId !== null}
                 />
             )}
-            {workflow === 'bulk' && batchRows.length > 0 && (
-                <div>
-                    {batchSnapshot && (
-                        <p className="mb-2 text-xs text-gray-500">
-                            {t('bulk.statusSummary', {
-                                completed: batchSnapshot.summary.completed,
-                                failed: batchSnapshot.summary.failed,
-                            })}
-                        </p>
-                    )}
-                    <BulkProcessTable
-                        rows={batchRows}
-                        translationsNamespace="admin.events.import.bulk"
-                        viewingRowId={viewingBatchItemId}
-                        onViewResult={(itemId) => {
-                            void handleViewBatchResult(itemId);
-                        }}
-                    />
-                </div>
+            {workflow === 'bulk' && batchSnapshot && (
+                <BulkProcessTable
+                    rows={batchRows}
+                    summary={batchSnapshot.summary}
+                    viewingRowId={viewingBatchItemId}
+                    onViewResult={handleViewBatchResult}
+                />
             )}
-            {workflow === 'research' && researchRows.length > 0 && (
-                <div>
-                    {researchSnapshot ? (
-                        <p className="mb-2 text-xs text-gray-500">
-                            {t('research.statusSummary', {
-                                completed: researchSnapshot.summary.completed,
-                                failed: researchSnapshot.summary.failed,
-                                total: researchSnapshot.summary.total,
-                            })}
-                        </p>
-                    ) : null}
-                    <BulkProcessTable
-                        rows={researchRows}
-                        translationsNamespace="admin.events.import.research"
-                        primaryColumnKey="eventName"
-                        retryingRowId={retryingResearchItemId}
-                        onRetry={(itemId) => {
-                            void handleRetryResearchItem(itemId);
-                        }}
-                    />
-                </div>
+            {workflow === 'research' && researchSnapshot && (
+                <BulkProcessTable
+                    rows={researchRows}
+                    summary={researchSnapshot.summary}
+                    translationsNamespace="admin.events.import.research"
+                    primaryColumnKey="eventName"
+                    retryingRowId={retryingResearchItemId}
+                    onRetry={handleRetryResearchItem}
+                />
             )}
             <EventImportResultModal
                 result={reviewingBatchItem ? reviewingBatchResult : null}

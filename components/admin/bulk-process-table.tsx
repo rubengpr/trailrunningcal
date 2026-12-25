@@ -53,6 +53,7 @@ const UPDATED_AT_FORMATTER = new Intl.DateTimeFormat(undefined, {
 
 interface BulkProcessTableProps {
   rows: BulkProcessTableRow[];
+  summary?: { completed: number; failed: number; total: number };
   translationsNamespace?:
     | 'admin.events.import.bulk'
     | 'admin.events.import.research';
@@ -92,6 +93,7 @@ function formatUpdatedAt(value: string): string {
 
 export function BulkProcessTable({
   rows,
+  summary,
   translationsNamespace = 'admin.events.import.bulk',
   primaryColumnKey = 'url',
   viewingRowId = null,
@@ -106,7 +108,7 @@ export function BulkProcessTable({
     return null;
   }
 
-  return (
+  const table = (
     <Table className="text-sm">
       <TableHeader>
         <TableCell header className="w-[45%]">{t(`columns.${primaryColumnKey}`)}</TableCell>
@@ -232,5 +234,14 @@ export function BulkProcessTable({
         })}
       </TableBody>
     </Table>
+  );
+
+  if (!summary) return table;
+
+  return (
+    <div>
+      <p className="mb-2 text-xs text-gray-500">{t('statusSummary', summary)}</p>
+      {table}
+    </div>
   );
 }

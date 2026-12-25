@@ -62,6 +62,7 @@ function renderTable(props?: { viewingRowId?: string | null }) {
     <NextIntlClientProvider locale="es" messages={es}>
       <BulkProcessTable
         rows={rows}
+        summary={{ completed: 2, failed: 1, total: 3 }}
         viewingRowId={props?.viewingRowId}
         onViewResult={vi.fn()}
       />
@@ -78,6 +79,7 @@ describe('BulkProcessTable', () => {
   it('uses the shared table presentation and highlights accepted rows', () => {
     renderTable();
 
+    expect(screen.getByText('2 completadas · 1 fallidas')).toBeTruthy();
     expect(screen.getByText('URL').closest('tr')?.className).toContain('bg-gray-100');
     expect(screen.getByText('URL').closest('div.w-full')?.className).toContain('text-sm');
     const acceptedRow = screen.getByText('example.com/accepted').closest('tr');
@@ -154,12 +156,14 @@ describe('BulkProcessTable', () => {
       <NextIntlClientProvider locale="es" messages={es}>
         <BulkProcessTable
           rows={[researchRow]}
+          summary={{ completed: 1, failed: 0, total: 1 }}
           translationsNamespace="admin.events.import.research"
           primaryColumnKey="eventName"
         />
       </NextIntlClientProvider>,
     );
 
+    expect(screen.getByText('1 de 1 completados · 0 fallidos')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Abrir borrador' }).getAttribute('href')).toBe(
       '/es/admin/eventos/borradores?draftId=2fdb5c9f-1df4-482e-a218-d230f003a184',
     );
