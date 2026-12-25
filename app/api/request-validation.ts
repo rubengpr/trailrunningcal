@@ -8,7 +8,7 @@ const UUID_PATTERN =
 export function assertRequestBody(
   body: unknown,
 ): asserts body is Record<string, unknown> {
-  if (typeof body !== 'object' || body === null) {
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) {
     throw new ValidationError('Invalid request body', 400);
   }
 }

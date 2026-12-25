@@ -7,6 +7,10 @@ function uuid(index: number): string {
 }
 
 describe('parseBatchInput', () => {
+  it.each([null, 42, ''])('rejects invalid model %j instead of defaulting', (model) => {
+    expect(() => parseBatchInput({ eventIds: [uuid(1)], model })).toThrow('Model is required');
+  });
+
   it('accepts the maximum number of events', () => {
     const eventIds = Array.from(
       { length: EVENT_DESCRIPTION_MAX_BATCH_SIZE },

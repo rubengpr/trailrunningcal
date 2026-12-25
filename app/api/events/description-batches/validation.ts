@@ -47,12 +47,10 @@ export function parseBatchInput(
   body: unknown,
 ): ParsedEventDescriptionBatchInput {
   assertRequestBody(body);
+  const { model = DEFAULT_EVENT_DESCRIPTION_MODEL } = body;
 
   return {
     eventIds: parseEventIds(body.eventIds),
-    model:
-      typeof body.model === 'string' && body.model.length > 0
-        ? parseImportModel(body.model)
-        : DEFAULT_EVENT_DESCRIPTION_MODEL,
+    model: parseImportModel(model),
   };
 }

@@ -22,12 +22,8 @@ export async function POST(
     const eventId = parseUuidParam(rawEventId, 'event id');
     const body = await parseJsonBody(request);
     assertRequestBody(body);
-    const model =
-      typeof body.model === 'string' && body.model.length > 0
-        ? parseImportModel(body.model)
-        : DEFAULT_EVENT_DESCRIPTION_MODEL;
-
-    const data = await generateEventDescriptionDraft(eventId, model);
+    const { model = DEFAULT_EVENT_DESCRIPTION_MODEL } = body;
+    const data = await generateEventDescriptionDraft(eventId, parseImportModel(model));
 
     return NextResponse.json({ success: true, data });
   } catch (error) {

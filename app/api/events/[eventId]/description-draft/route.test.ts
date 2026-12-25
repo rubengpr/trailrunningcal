@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/lib/auth', () => ({ requireAdmin: mocks.requireAdmin }));
 vi.mock('@/lib/services/event-description', () => ({
-  DEFAULT_EVENT_DESCRIPTION_MODEL: 'default-model',
+  DEFAULT_EVENT_DESCRIPTION_MODEL: 'openai/gpt-5.4-mini',
   generateEventDescriptionDraft: mocks.generateEventDescriptionDraft,
 }));
 
@@ -35,6 +35,18 @@ describe('POST /api/events/[eventId]/description-draft', () => {
 
     expect(response.status).toBe(400);
     await expect(response.json()).resolves.toEqual({ error: 'Invalid request body' });
+    expect(mocks.generateEventDescriptionDraft).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { body: [] },
+    { body: { model: null } },
+    { body: { model: 42 } },
+    { body: { model: '' } },
+  ])('rejects $body before starting generation', async ({ body }) => {
+    const response = await POST(requestWithBody(body), context);
+
+    expect(response.status).toBe(400);
     expect(mocks.generateEventDescriptionDraft).not.toHaveBeenCalled();
   });
 
@@ -79,7 +91,7 @@ describe('POST /api/events/[eventId]/description-draft', () => {
     expect(response.status).toBe(200);
     expect(mocks.generateEventDescriptionDraft).toHaveBeenCalledWith(
       EVENT_ID,
-      'default-model',
+      'openai/gpt-5.4-mini',
     );
   });
 });

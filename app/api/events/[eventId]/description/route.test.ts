@@ -32,13 +32,13 @@ beforeEach(() => {
 describe('PATCH event description', () => {
   it.each([
     { body: {} },
-    { body: [] },
+    { body: [], error: 'Invalid request body' },
     { body: { description: 123 } },
-  ])('rejects invalid input $body before updating the event', async ({ body }) => {
+  ])('rejects invalid input $body before updating the event', async ({ body, error = 'Invalid description' }) => {
     const response = await PATCH(request(body), context);
 
     expect(response.status).toBe(400);
-    await expect(response.json()).resolves.toEqual({ error: 'Invalid description' });
+    await expect(response.json()).resolves.toEqual({ error });
     expect(mocks.updateEventDescription).not.toHaveBeenCalled();
   });
 
